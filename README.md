@@ -37,7 +37,7 @@ If you add analytics or any external service, update the CSP and the privacy sta
 
 ## Tech stack
 
-React 18 · Vite · TypeScript (core layers; UI is still `.jsx`) · Tailwind CSS · React Router · Lucide React · PDF.js (rendering) · pdf-lib (editing, in a Web Worker) · Canvas API (images) · IndexedDB (storage) · OPFS helpers (optional temp files) · JSZip (multi-file downloads)
+React 18 · Vite · TypeScript (everything except the page screens, which are still `.jsx`) · Tailwind CSS · React Router · Lucide React · PDF.js (rendering) · pdf-lib (editing, in a Web Worker) · Canvas API (images) · IndexedDB (storage) · OPFS helpers (optional temp files) · JSZip (multi-file downloads)
 
 ## Getting started
 
@@ -70,22 +70,23 @@ Commit `package-lock.json` after your first install so every deploy uses the sam
 src/
   config/       App name, privacy text, limits (app.ts) · Home tiles and Tools menu (tools.ts)
   styles/       theme.css: all colors, radius and fonts as design tokens
-  ui/           Buttons, cards, dropzone, alerts. Presentation only, no app logic
-  layout/       Top bar, Tools menu, page frame, privacy footer
-  components/   Shared pieces: PdfPage, DocPicker, DocThumb, ResultPanel, StoragePanel
+  ui/           Typed buttons, cards, dropzone, alerts (.tsx). No app logic
+  layout/       Typed top bar, Tools menu, page frame, privacy footer (.tsx)
+  components/   Typed shared pieces: PdfPage, DocPicker, DocThumb, ResultPanel (.tsx)
   pages/        One file per screen: Home, Library, Viewer, ImagesToPdf, PdfToImages,
                 MergeSplit, Organize, Annotate, Compress, Studio (.jsx)
-  hooks/        useLibrary, usePdfDocument, useTask
+  hooks/        Typed useLibrary, usePdfDocument, useTask (.ts)
   types/        Shared annotation and image model types
   services/
     storage/    IndexedDB, Blob URL tracking, OPFS helpers, quota checks (.ts)
+    documents.ts PDF import/validation into the library
     pdf/        PDF.js loading/rendering, image helpers, typed worker client (engine.ts),
                 worker RPC protocol and pure annotation geometry (.ts)
   workers/      pdf.worker.ts: merge, split, organize, annotate, optimize
   lib/          Formatting, page-range parsing, downloads (.ts)
 ```
 
-Layers depend only downward: pages → components and ui → hooks → services → workers. Restyling `ui/` or `theme.css` cannot affect processing or storage. The services and worker layers are typed end to end: `src/services/pdf/protocol.ts` defines the request/response contract used by both sides, and `src/services/pdf/annotationGeometry.ts` holds the coordinate math that is unit tested independently of pdf-lib.
+Layers depend only downward: pages → components and ui → hooks → services → workers. Restyling `ui/` or `theme.css` cannot affect processing or storage. The services and worker layers are typed end to end: `src/services/pdf/protocol.ts` defines the request/response contract used by both sides, and `src/services/pdf/annotationGeometry.ts` holds the coordinate math that is unit tested independently of pdf-lib. Hooks, shared components and layout are typed too; only the page screens remain `.jsx` and are the last migration step.
 
 ## Customizing
 
@@ -94,7 +95,7 @@ Layers depend only downward: pages → components and ui → hooks → services 
 | Colors, radius, fonts, dark mode    | `src/styles/theme.css`                                                                       |
 | Buttons, cards, dropzone, alerts    | `src/ui/*`                                                                                   |
 | Top bar, Tools menu, footer         | `src/layout/*`                                                                               |
-| Home tiles and Tools menu entries   | `src/config/tools.ts` (add the route in `src/App.jsx`)                                       |
+| Home tiles and Tools menu entries   | `src/config/tools.ts` (add the route in `src/App.tsx`)                                       |
 | Home screen                         | `src/pages/Home.jsx`                                                                         |
 | App name, privacy text, limits      | `src/config/app.ts` (also the `<title>` in `index.html`)                                     |
 | One tool's screen                   | `src/pages/<Tool>.jsx`                                                                       |

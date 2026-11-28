@@ -1,4 +1,4 @@
-import React from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
@@ -10,6 +10,14 @@ import './styles/theme.css';
 import { revokeAll } from './services/storage/blobUrls';
 import { clearTemp } from './services/storage/opfs';
 
-clearTemp(); // drop leftover temporary files from earlier sessions
+void clearTemp(); // drop leftover temporary files from earlier sessions
 window.addEventListener('pagehide', revokeAll);
-createRoot(document.getElementById('root')).render(<React.StrictMode><BrowserRouter><App /></BrowserRouter></React.StrictMode>);
+const root = document.getElementById('root');
+if (!root) throw new Error('Missing #root element.');
+createRoot(root).render(
+  <StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </StrictMode>,
+);

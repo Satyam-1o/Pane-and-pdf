@@ -17,7 +17,13 @@ const Studio = lazy(() => import('./pages/Studio'));
 
 export default function App() {
   return (
-    <Suspense fallback={<div className="p-8"><Spinner /></div>}>
+    <Suspense
+      fallback={
+        <div className="p-8">
+          <Spinner />
+        </div>
+      }
+    >
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<Home />} />
@@ -36,4 +42,3 @@ export default function App() {
     </Suspense>
   );
 }
-

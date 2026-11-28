@@ -3,14 +3,27 @@ import { Card, PageHeader } from '../ui';
 import DocPicker from './DocPicker';
 import { useLibrary } from '../hooks/useLibrary';
 
+export interface PickDocumentProps {
+  title: string;
+  description?: string;
+  toolPath: string;
+}
+
 /** Shown by tools that need a document when opened without one (e.g. /organize). */
-export default function PickDocument({ title, description, toolPath }) {
+export default function PickDocument({ title, description, toolPath }: PickDocumentProps) {
   const { docs, refresh } = useLibrary();
   const nav = useNavigate();
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <PageHeader title={title} description={description} />
-      <Card><DocPicker docs={docs} value="" onChange={(id) => id && nav(`${toolPath}/${id}`)} onImported={refresh} /></Card>
+      <Card>
+        <DocPicker
+          docs={docs}
+          value=""
+          onChange={(id) => id && nav(`${toolPath}/${id}`)}
+          onImported={refresh}
+        />
+      </Card>
     </div>
   );
 }
