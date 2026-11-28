@@ -1,3 +1,4 @@
+import { registerSW } from 'virtual:pwa-register';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -11,6 +12,7 @@ import './styles/theme.css';
 import { revokeAll } from './services/storage/blobUrls';
 import { clearTemp } from './services/storage/opfs';
 
+registerSW({ immediate: true });
 void clearTemp(); // drop leftover temporary files from earlier sessions
 window.addEventListener('pagehide', revokeAll);
 const root = document.getElementById('root');

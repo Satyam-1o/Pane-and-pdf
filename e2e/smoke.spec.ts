@@ -137,6 +137,23 @@ test('the old studio link redirects to the writer', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Text to PDF' })).toBeVisible();
 });
 
+test('the app works offline after the first visit', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) throw new Error('Service workers are unavailable.');
+    await navigator.serviceWorker.ready;
+  });
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Work on your PDFs');
+
+  await page.goto('/write');
+  await page.getByRole('textbox', { name: 'Document text' }).fill('# Offline draft');
+  await expect(page.locator('canvas[aria-label="Page 1"]')).toBeVisible();
+});
+
 test('key tool pages have no serious accessibility issues', async ({ page }) => {
   for (const path of ['/library', '/write', '/word-to-pdf', '/pdf-to-word']) {
     await page.goto(path);
