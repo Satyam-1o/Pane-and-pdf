@@ -515,22 +515,24 @@ export default function Studio() {
             title="Insert horizontal rule"
             onClick={() => command('insertHorizontalRule')}
           />
-          <button className="tool-color" aria-label="Text color" title="Text color">
+          <label className="tool-color" title="Text color" htmlFor="studio-text-color">
             <span>A</span>
             <input
+              id="studio-text-color"
               aria-label="Text color"
               type="color"
               onChange={(e) => command('foreColor', e.target.value)}
             />
-          </button>
-          <button className="tool-color" aria-label="Highlight color" title="Highlight color">
+          </label>
+          <label className="tool-color" title="Highlight color" htmlFor="studio-highlight-color">
             <span className="bg-yellow-200">▰</span>
             <input
+              id="studio-highlight-color"
               aria-label="Highlight color"
               type="color"
               onChange={(e) => command('hiliteColor', e.target.value)}
             />
-          </button>
+          </label>
           <Tool
             icon={FilePlus2}
             title="Insert page break"

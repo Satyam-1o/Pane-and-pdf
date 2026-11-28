@@ -59,11 +59,14 @@ Checks used locally and in CI:
 npm run typecheck  # TypeScript, including the Web Worker's separate tsconfig
 npm run lint       # ESLint (React hooks + accessibility rules)
 npm test           # Vitest unit tests
+npm run test:e2e   # Playwright browser smoke tests (first run: npx playwright install chromium)
 npm run format     # Prettier; use npm run format:check to verify without writing
 npm run verify:css # after build: fail if Tailwind utilities are missing from dist CSS
 ```
 
-Component and hook tests use jsdom via a per-file `// @vitest-environment jsdom` directive; service tests stay in Node. CI also audits production dependencies for critical advisories, and Dependabot checks npm and GitHub Actions weekly.
+Component and hook tests use jsdom via a per-file `// @vitest-environment jsdom` directive; service tests stay in Node. Playwright covers browser flows (import, persistence, images → PDF) and runs axe accessibility scans; it starts its own dev server on port 5174. CI also audits production dependencies for critical advisories, and Dependabot checks npm and GitHub Actions weekly.
+
+The **Browser storage** panel can export the whole library — current PDFs, version history and editable annotations — as a ZIP, and import it again. Imports skip documents whose ids are already present.
 
 Commit `package-lock.json` after your first install so every deploy uses the same versions.
 
@@ -81,12 +84,14 @@ src/
   hooks/        Typed useLibrary, usePdfDocument, useTask (.ts)
   types/        Shared annotation and image model types
   services/
-    storage/    IndexedDB, Blob URL tracking, OPFS helpers, quota checks (.ts)
+    storage/    IndexedDB, Blob URL tracking, OPFS helpers, quota checks, ZIP backup (.ts)
+    annotationPrefs.ts Versioned read/write of saved editable annotations
     documents.ts PDF import/validation into the library
     pdf/        PDF.js loading/rendering, image helpers, typed worker client (engine.ts),
                 worker RPC protocol and pure annotation geometry (.ts)
   workers/      pdf.worker.ts: merge, split, organize, annotate, optimize
   lib/          Formatting, page-range parsing, downloads (.ts)
+e2e/            Playwright browser smoke tests and axe scans
 ```
 
 Layers depend only downward: pages → components and ui → hooks → services → workers. Restyling `ui/` or `theme.css` cannot affect processing or storage. The app is fully typed: `src/services/pdf/protocol.ts` defines the worker RPC contract used by both sides, and `src/services/pdf/annotationGeometry.ts` holds coordinate math that is unit tested independently of pdf-lib. Hooks, shared components, layout and every page screen are TypeScript (`.ts`/`.tsx`).

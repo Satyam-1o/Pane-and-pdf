@@ -38,6 +38,7 @@ import { useTask } from '../hooks/useTask';
 import { pdfOps } from '../services/pdf/engine';
 import { getTextRuns, type TextRun } from '../services/pdf/textRuns';
 import { sampleBoxColors } from '../lib/canvasSample';
+import { loadAnnotations, saveAnnotations } from '../services/annotationPrefs';
 import {
   checkQuota,
   getPref,
@@ -159,15 +160,14 @@ function Editor({ id }: { id: string }) {
     // load earlier (still editable) annotations for this document
     if (!blob) return undefined;
     let dead = false;
-    Promise.all([
-      getPref<Blob | null>(`annot-base:${id}`, null),
-      getPref<AnnotationItem[]>(`annot:${id}`, []),
-    ]).then(([b, saved]) => {
-      if (dead) return;
-      nextId.current = Math.max(0, ...saved.map((i) => i.id || 0));
-      setItems(saved);
-      setBase(b || blob);
-    });
+    Promise.all([getPref<Blob | null>(`annot-base:${id}`, null), loadAnnotations(id)]).then(
+      ([b, saved]) => {
+        if (dead) return;
+        nextId.current = Math.max(0, ...saved.map((i) => i.id || 0));
+        setItems(saved);
+        setBase(b || blob);
+      },
+    );
     return () => {
       dead = true;
     };
@@ -473,7 +473,7 @@ function Editor({ id }: { id: string }) {
       }
       const out = await pdfOps.annotate(base, items, { onProgress: p });
       await replaceDocumentBlob(id, out, { label: 'Annotations' });
-      await setPref(`annot:${id}`, items);
+      await saveAnnotations(id, items);
       nav(`/view/${id}`);
     });
 
