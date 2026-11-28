@@ -15,10 +15,12 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm audit --omit=dev --audit-level=critical
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+      - run: npm run test:e2e
       - run: npm run build
       - run: npm run verify:css

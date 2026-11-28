@@ -59,3 +59,9 @@ export interface InkAnnotation extends ItemBase {
 
 export type AnnotationItem =
   TextAnnotation | EditAnnotation | HighlightAnnotation | RectAnnotation | InkAnnotation;
+
+/** Versioned on-disk shape so old saved annotations can be migrated later. */
+export interface AnnotationStore {
+  version: 1;
+  items: AnnotationItem[];
+}

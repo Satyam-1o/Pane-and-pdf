@@ -218,6 +218,36 @@ export async function clearAllDocuments(): Promise<void> {
   );
 }
 
+export interface RestoreDocument {
+  meta: DocMeta;
+  blob: Blob;
+  history?: Array<{ meta: HistoryMeta; blob: Blob }>;
+  prefs?: Array<{ key: string; value: unknown }>;
+}
+
+/** Insert a backed-up document with its original id, history and preferences. */
+export async function restoreDocument(record: RestoreDocument): Promise<boolean> {
+  const bytes =
+    record.blob.size + (record.history ?? []).reduce((sum, version) => sum + version.blob.size, 0);
+  await checkQuota(bytes * 1.2);
+  return tx(
+    ['documents', 'blobs', 'history', 'prefs'],
+    'readwrite',
+    async (documents, blobs, history, prefs) => {
+      if (await getOne<DocMeta>(documents, record.meta.id)) return false;
+      await req(documents.put(record.meta));
+      await req(blobs.put({ id: record.meta.id, blob: record.blob }));
+      for (const version of record.history ?? []) {
+        await req(history.put({ ...version.meta, blob: version.blob }));
+      }
+      for (const pref of record.prefs ?? []) {
+        await req(prefs.put({ key: pref.key, value: pref.value }));
+      }
+      return true;
+    },
+  );
+}
+
 export async function getPref<T>(key: string, fallback: T): Promise<T> {
   const record = await tx('prefs', 'readonly', (prefs) => getOne<PrefRecord>(prefs, key));
   return (record?.value as T) ?? fallback;
