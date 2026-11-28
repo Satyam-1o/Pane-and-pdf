@@ -8,6 +8,7 @@ Merge, split, annotate, reorganize, compress and convert PDFs without uploading 
 
 ## Features
 
+<<<<<<< HEAD
 | Tool | What it does |
 |---|---|
 | **Document studio** | Create a local rich-text draft, format text, set page dimensions, import PDF/DOCX/images, and export basic text PDFs. Drafts autosave in this browser. |
@@ -19,6 +20,19 @@ Merge, split, annotate, reorganize, compress and convert PDFs without uploading 
 | **Organize pages** | Drag to reorder, rotate, delete and duplicate pages. Save as a copy or over the original. |
 | **Annotate** | **Edit existing text:** click any line of text in the PDF to change, delete or restyle it (size, font family, color, bold, italic, alignment). Also add text, highlights, boxes and drawings. Undo/redo, and everything stays editable after saving. |
 | **Compress** | Optimize the structure (lossless), or reduce quality by turning pages into compressed images. |
+=======
+| Tool                | What it does                                                                                                                                                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Document studio** | Create a local rich-text draft, format text, set page dimensions, import PDF/DOCX/images, and export basic text PDFs. Drafts autosave in this browser.                                                                                               |
+| **Library**         | Stores PDFs in your browser (IndexedDB). They are still there after a refresh. Shows storage use and lets you delete files or clear everything.                                                                                                      |
+| **Viewer**          | Scrollable preview with zoom. Pages render only when they come into view.                                                                                                                                                                            |
+| **Images to PDF**   | Combine JPG, PNG, WebP and other images into one PDF. Reorder them, and choose A4 or match-the-image page size.                                                                                                                                      |
+| **PDF to Images**   | Render every page to PNG or JPG at 96, 150 or 300 dpi. Multi-page results download as a ZIP.                                                                                                                                                         |
+| **Merge & Split**   | Merge in a chosen order. Split into single pages or by ranges such as `1-3, 5, 7-9`.                                                                                                                                                                 |
+| **Organize pages**  | Drag to reorder, rotate, delete and duplicate pages. Save as a copy or over the original.                                                                                                                                                            |
+| **Annotate**        | **Edit existing text:** click any line of text in the PDF to change, delete or restyle it (size, font family, color, bold, italic, alignment). Also add text, highlights, boxes and drawings. Undo/redo, and everything stays editable after saving. |
+| **Compress**        | Optimize the structure (lossless), or reduce quality by turning pages into compressed images.                                                                                                                                                        |
+>>>>>>> 4519e44 (minor changes)
 
 Every result can be downloaded, and is also saved to the Library. Saving over an original keeps its last 5 versions in history.
 
@@ -33,6 +47,7 @@ This is enforced, not only promised:
 - No analytics. Fonts are bundled with the app and PDF.js is served from the same origin.
 - PDF binaries are never put in `localStorage`. They are stored in IndexedDB only.
 
+<<<<<<< HEAD
 If you add analytics or any external service, update the CSP and the privacy statement in `src/config/app.js`. The statement is only true while the app really sends no document data anywhere.
 
 ## Tech stack
@@ -42,6 +57,17 @@ React 18 · Vite · JavaScript · Tailwind CSS · React Router · Lucide React �
 ## Getting started
 
 You need **Node.js 18 or newer**.
+=======
+If you add analytics or any external service, update the CSP and the privacy statement in `src/config/app.ts`. The statement is only true while the app really sends no document data anywhere.
+
+## Tech stack
+
+React 18 · Vite · TypeScript (core layers; UI is still `.jsx`) · Tailwind CSS · React Router · Lucide React · PDF.js (rendering) · pdf-lib (editing, in a Web Worker) · Canvas API (images) · IndexedDB (storage) · OPFS helpers (optional temp files) · JSZip (multi-file downloads)
+
+## Getting started
+
+You need **Node.js 18 or newer** (Node 20 is used in CI).
+>>>>>>> 4519e44 (minor changes)
 
 ```bash
 npm install
@@ -53,18 +79,35 @@ npm run build      # static site in dist/
 npm run preview    # serve the production build locally
 ```
 
+<<<<<<< HEAD
+=======
+Checks used locally and in CI:
+
+```bash
+npm run typecheck  # TypeScript, including the Web Worker's separate tsconfig
+npm run lint       # ESLint (React hooks + accessibility rules)
+npm test           # Vitest unit tests
+npm run format     # Prettier; use npm run format:check to verify without writing
+```
+
+>>>>>>> 4519e44 (minor changes)
 Commit `package-lock.json` after your first install so every deploy uses the same versions.
 
 ## Project structure
 
 ```
 src/
+<<<<<<< HEAD
   config/       App name, privacy text, limits (app.js) · Home tiles and Tools menu (tools.js)
+=======
+  config/       App name, privacy text, limits (app.ts) · Home tiles and Tools menu (tools.ts)
+>>>>>>> 4519e44 (minor changes)
   styles/       theme.css: all colors, radius and fonts as design tokens
   ui/           Buttons, cards, dropzone, alerts. Presentation only, no app logic
   layout/       Top bar, Tools menu, page frame, privacy footer
   components/   Shared pieces: PdfPage, DocPicker, DocThumb, ResultPanel, StoragePanel
   pages/        One file per screen: Home, Library, Viewer, ImagesToPdf, PdfToImages,
+<<<<<<< HEAD
                 MergeSplit, Organize, Annotate, Compress, Studio
   hooks/        useLibrary, usePdfDocument, useTask
   services/
@@ -89,6 +132,34 @@ Layers depend only downward: pages → components and ui → hooks → services 
 | One tool's screen | `src/pages/<Tool>.jsx` |
 | Saving, loading, deleting documents | `src/services/storage/*` |
 | PDF editing logic | `src/workers/pdf.worker.js` and `src/services/pdf/engine.js` |
+=======
+                MergeSplit, Organize, Annotate, Compress, Studio (.jsx)
+  hooks/        useLibrary, usePdfDocument, useTask
+  types/        Shared annotation and image model types
+  services/
+    storage/    IndexedDB, Blob URL tracking, OPFS helpers, quota checks (.ts)
+    pdf/        PDF.js loading/rendering, image helpers, typed worker client (engine.ts),
+                worker RPC protocol and pure annotation geometry (.ts)
+  workers/      pdf.worker.ts: merge, split, organize, annotate, optimize
+  lib/          Formatting, page-range parsing, downloads (.ts)
+```
+
+Layers depend only downward: pages → components and ui → hooks → services → workers. Restyling `ui/` or `theme.css` cannot affect processing or storage. The services and worker layers are typed end to end: `src/services/pdf/protocol.ts` defines the request/response contract used by both sides, and `src/services/pdf/annotationGeometry.ts` holds the coordinate math that is unit tested independently of pdf-lib.
+
+## Customizing
+
+| I want to change…                   | Edit                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| Colors, radius, fonts, dark mode    | `src/styles/theme.css`                                                                       |
+| Buttons, cards, dropzone, alerts    | `src/ui/*`                                                                                   |
+| Top bar, Tools menu, footer         | `src/layout/*`                                                                               |
+| Home tiles and Tools menu entries   | `src/config/tools.ts` (add the route in `src/App.jsx`)                                       |
+| Home screen                         | `src/pages/Home.jsx`                                                                         |
+| App name, privacy text, limits      | `src/config/app.ts` (also the `<title>` in `index.html`)                                     |
+| One tool's screen                   | `src/pages/<Tool>.jsx`                                                                       |
+| Saving, loading, deleting documents | `src/services/storage/*`                                                                     |
+| PDF editing logic                   | `src/workers/pdf.worker.ts`, `src/services/pdf/engine.ts` and `src/services/pdf/protocol.ts` |
+>>>>>>> 4519e44 (minor changes)
 
 ## Deploy
 
@@ -114,6 +185,7 @@ After deploying, open the browser's Network tab, use a few tools, and confirm on
 
 ## Troubleshooting
 
+<<<<<<< HEAD
 | Problem | Fix |
 |---|---|
 | "Browser storage is unavailable" | Leave private mode, or allow site data for the site. |
@@ -121,6 +193,15 @@ After deploying, open the browser's Network tab, use a few tools, and confirm on
 | "This file is corrupted or not a valid PDF" | The file can't be read. Try re-exporting it from the original program. |
 | Blank page after deploy | Make sure the build output is `dist` and the SPA rewrite is active (included for Vercel and Cloudflare Pages). |
 | Worker crashed message | The file is likely too large for this device. Try a smaller file, or split it first. |
+=======
+| Problem                                     | Fix                                                                                                            |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| "Browser storage is unavailable"            | Leave private mode, or allow site data for the site.                                                           |
+| "Browser storage is full"                   | Delete documents in the Library, or use "Clear all documents".                                                 |
+| "This file is corrupted or not a valid PDF" | The file can't be read. Try re-exporting it from the original program.                                         |
+| Blank page after deploy                     | Make sure the build output is `dist` and the SPA rewrite is active (included for Vercel and Cloudflare Pages). |
+| Worker crashed message                      | The file is likely too large for this device. Try a smaller file, or split it first.                           |
+>>>>>>> 4519e44 (minor changes)
 
 ## Browser support
 
@@ -129,4 +210,7 @@ Current versions of Chrome, Edge, Firefox and Safari. The app needs IndexedDB, W
 ## License
 
 Add a license of your choice (for example MIT) as `LICENSE` before making the repository public.
+<<<<<<< HEAD
 
+=======
+>>>>>>> 4519e44 (minor changes)

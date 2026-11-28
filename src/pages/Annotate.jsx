@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlignCenter, AlignLeft, AlignRight, ArrowLeft, Bold, ChevronLeft, ChevronRight, Highlighter, Italic, MousePointer2, Pencil, Redo2, Square, TextCursorInput, Trash2, Type, Undo2, Underline, Strikethrough } from 'lucide-react';
+<<<<<<< HEAD
 import { Alert, Button, Card, Spinner } from '../ui';
+=======
+import { Alert, Button, Spinner } from '../ui';
+>>>>>>> 4519e44 (minor changes)
 import PdfPage from '../components/PdfPage';
 import PickDocument from '../components/PickDocument';
 import { usePdfDocument, useStoredDocument } from '../hooks/usePdfDocument';
@@ -145,7 +149,11 @@ function Editor({ id }) {
     drag.current = null;
     if (draft && (draft.type === 'ink' ? draft.points.length > 1 : draft.w > 0.005)) {
       snap();
+<<<<<<< HEAD
       const { ox, oy, ...it } = draft; const n = { ...it, id: ++nextId.current };
+=======
+      const it = { ...draft }; delete it.ox; delete it.oy; const n = { ...it, id: ++nextId.current };
+>>>>>>> 4519e44 (minor changes)
       setItems((c) => [...c, n]); setSel(n.id); setTool('select');
     }
     setDraft(null);

@@ -3,7 +3,11 @@ import { Route, Routes } from 'react-router-dom';
 import AppLayout from './layout/AppLayout';
 import { Spinner } from './ui';
 
+<<<<<<< HEAD
 // One file per tool in src/pages — add a route here and an entry in config/tools.js.
+=======
+// One file per tool in src/pages — add a route here and an entry in config/tools.ts.
+>>>>>>> 4519e44 (minor changes)
 const Home = lazy(() => import('./pages/Home'));
 const Library = lazy(() => import('./pages/Library'));
 const Viewer = lazy(() => import('./pages/Viewer'));
