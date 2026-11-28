@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 const VARIANTS = {
   primary: 'bg-brand text-brand-fg hover:opacity-90',
@@ -18,15 +18,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children?: ReactNode;
 }
 
-export default function Button({
-  variant = 'secondary',
-  size = 'md',
-  className = '',
-  children,
-  ...rest
-}: ButtonProps) {
+const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { variant = 'secondary', size = 'md', className = '', children, ...rest },
+  ref,
+) {
   return (
     <button
+      ref={ref}
       type="button"
       className={`inline-flex items-center justify-center gap-2 rounded-ui font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       {...rest}
@@ -34,4 +32,6 @@ export default function Button({
       {children}
     </button>
   );
-}
+});
+
+export default Button;

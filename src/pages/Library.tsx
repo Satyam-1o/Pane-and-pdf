@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Download, Eye, LayoutGrid, Pencil, Trash2, FileText } from 'lucide-react';
-import { Alert, Button, Card, Dropzone, EmptyState, PageHeader, ProgressBar } from '../ui';
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  Dropzone,
+  EmptyState,
+  PageHeader,
+  ProgressBar,
+} from '../ui';
 import StoragePanel from '../components/StoragePanel';
 import { useLibrary } from '../hooks/useLibrary';
 import { useTask } from '../hooks/useTask';
 import { importPdfFiles } from '../services/documents';
-import { deleteDocument, getDocumentBlob } from '../services/storage/storageService';
+import { deleteDocument, getDocumentBlob, type DocMeta } from '../services/storage/storageService';
 import { downloadBlob } from '../lib/download';
 import { formatBytes, formatDate } from '../lib/format';
 
@@ -15,6 +24,8 @@ export default function Library() {
   const { busy, progress, run } = useTask();
   const [problems, setProblems] = useState<string[]>([]);
   const [tick, setTick] = useState(0);
+  const [pendingDelete, setPendingDelete] = useState<DocMeta | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const reload = async () => {
     await refresh();
     setTick((t) => t + 1);
@@ -93,12 +104,7 @@ export default function Library() {
                   size="sm"
                   variant="ghost"
                   aria-label={`Delete ${d.name}`}
-                  onClick={async () => {
-                    if (window.confirm(`Delete "${d.name}" from this browser?`)) {
-                      await deleteDocument(d.id);
-                      void reload();
-                    }
-                  }}
+                  onClick={() => setPendingDelete(d)}
                 >
                   <Trash2 size={14} />
                 </Button>
@@ -107,6 +113,29 @@ export default function Library() {
           </li>
         ))}
       </ul>
+      <ConfirmDialog
+        open={!!pendingDelete}
+        title="Delete document?"
+        message={
+          pendingDelete
+            ? `"${pendingDelete.name}" and its saved history will be removed from this browser.`
+            : ''
+        }
+        confirmLabel="Delete"
+        busy={deleting}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={async () => {
+          const target = pendingDelete;
+          if (!target) return;
+          setDeleting(true);
+          await run(async () => {
+            await deleteDocument(target.id);
+            setPendingDelete(null);
+            await reload();
+          });
+          setDeleting(false);
+        }}
+      />
     </div>
   );
 }

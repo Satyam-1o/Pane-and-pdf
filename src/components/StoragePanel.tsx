@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2, ShieldCheck } from 'lucide-react';
-import { Button, Card } from '../ui';
+import { Alert, Button, Card, ConfirmDialog } from '../ui';
 import {
   clearAllDocuments,
   getUsage,
@@ -17,6 +17,9 @@ export interface StoragePanelProps {
 
 export default function StoragePanel({ refreshKey, onCleared }: StoragePanelProps) {
   const [usage, setUsage] = useState<StorageUsage | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => getUsage().then(setUsage), []);
   useEffect(() => {
     void load();
@@ -57,17 +60,35 @@ export default function StoragePanel({ refreshKey, onCleared }: StoragePanelProp
           variant="danger"
           disabled={!usage.docCount}
           aria-label="Clear all documents"
-          onClick={async () => {
-            if (!window.confirm('Delete every document and its history from this browser?')) return;
-            await clearAllDocuments();
-            await clearTemp();
-            await load();
-            onCleared?.();
-          }}
+          onClick={() => setConfirmClear(true)}
         >
           <Trash2 size={14} /> Clear all documents
         </Button>
       </div>
+      {error && <Alert>{error}</Alert>}
+      <ConfirmDialog
+        open={confirmClear}
+        title="Clear all documents?"
+        message="Every document and its saved history will be deleted from this browser. This cannot be undone."
+        confirmLabel="Clear all"
+        busy={clearing}
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={async () => {
+          setClearing(true);
+          setError(null);
+          try {
+            await clearAllDocuments();
+            await clearTemp();
+            await load();
+            setConfirmClear(false);
+            onCleared?.();
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : String(cause));
+          } finally {
+            setClearing(false);
+          }
+        }}
+      />
     </Card>
   );
 }

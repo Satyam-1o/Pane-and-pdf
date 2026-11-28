@@ -63,7 +63,7 @@ npm run format     # Prettier; use npm run format:check to verify without writin
 npm run verify:css # after build: fail if Tailwind utilities are missing from dist CSS
 ```
 
-CI also audits production dependencies for critical advisories; Dependabot checks npm and GitHub Actions weekly.
+Component and hook tests use jsdom via a per-file `// @vitest-environment jsdom` directive; service tests stay in Node. CI also audits production dependencies for critical advisories, and Dependabot checks npm and GitHub Actions weekly.
 
 Commit `package-lock.json` after your first install so every deploy uses the same versions.
 
@@ -73,7 +73,7 @@ Commit `package-lock.json` after your first install so every deploy uses the sam
 src/
   config/       App name, privacy text, limits (app.ts) · Home tiles and Tools menu (tools.ts)
   styles/       theme.css: all colors, radius and fonts as design tokens
-  ui/           Typed buttons, cards, dropzone, alerts (.tsx). No app logic
+  ui/           Typed buttons, cards, dropzone, alerts, confirm dialog (.tsx). No app logic
   layout/       Typed top bar, Tools menu, page frame, privacy footer (.tsx)
   components/   Typed shared pieces: PdfPage, DocPicker, DocThumb, ResultPanel (.tsx)
   pages/        One file per screen: Home, Library, Viewer, ImagesToPdf, PdfToImages,
