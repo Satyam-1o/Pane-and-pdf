@@ -11,6 +11,8 @@ Merge, split, annotate, reorganize, compress and convert PDFs without uploading 
 | Tool               | What it does                                                                                                                                                                                                                                         |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Text to PDF**    | Write plain text with `#` titles, `##` headings and `-` bullets, choose page size, margins and font size, see a live PDF preview as you type, and export it. Drafts autosave in this browser.                                                        |
+| **Word to PDF**    | Convert a `.docx` file into a PDF, keeping paragraphs, heading levels and lists. The result is saved to your Library.                                                                                                                                |
+| **PDF to Word**    | Extract text from a PDF into an editable `.docx` file, with estimated headings and bullets. The Word file downloads to your device.                                                                                                                  |
 | **Library**        | Stores PDFs in your browser (IndexedDB). They are still there after a refresh. Shows storage use and lets you delete files or clear everything.                                                                                                      |
 | **Viewer**         | Scrollable preview with zoom. Pages render only when they come into view.                                                                                                                                                                            |
 | **Images to PDF**  | Combine JPG, PNG, WebP and other images into one PDF. Reorder them, and choose A4 or match-the-image page size.                                                                                                                                      |
@@ -80,15 +82,16 @@ src/
   layout/       Typed top bar, Tools menu, page frame, privacy footer (.tsx)
   components/   Typed shared pieces: PdfPage, DocPicker, DocThumb, ResultPanel (.tsx)
   pages/        One file per screen: Home, Library, Viewer, ImagesToPdf, PdfToImages,
-                MergeSplit, Organize, Annotate, Compress, Write (.tsx)
+                MergeSplit, Organize, Annotate, Compress, Write, WordToPdf, PdfToWord (.tsx)
   hooks/        Typed useLibrary, usePdfDocument, useTask (.ts)
   types/        Shared annotation and image model types
   services/
     storage/    IndexedDB, Blob URL tracking, OPFS helpers, quota checks, ZIP backup (.ts)
     annotationPrefs.ts Versioned read/write of saved editable annotations
     documents.ts PDF import/validation into the library
-    writePdf.ts Shared PDF generator used by the writer's preview and export
-    pdf/        PDF.js loading/rendering, image helpers, typed worker client (engine.ts),
+    writePdf.ts Shared PDF generator used by the writer, preview and Word converter
+    docx/       Minimal DOCX reader and writer using JSZip and OOXML (.ts)
+    pdf/        PDF.js loading/rendering, text extraction, image helpers, typed worker client (engine.ts),
                 worker RPC protocol and pure annotation geometry (.ts)
   workers/      pdf.worker.ts: merge, split, organize, annotate, optimize
   lib/          Formatting, page-range parsing, downloads, text-to-PDF parsing/wrapping (.ts)
@@ -109,6 +112,8 @@ Layers depend only downward: pages → components and ui → hooks → services 
 | App name, privacy text, limits       | `src/config/app.ts` (also the `<title>` in `index.html`)                                     |
 | One tool's screen                    | `src/pages/<Tool>.tsx`                                                                       |
 | Text → PDF parsing and line wrapping | `src/lib/textPdf.ts`                                                                         |
+| PDF layout and text rendering        | `src/services/writePdf.ts`                                                                   |
+| Word conversion                      | `src/services/docx/*`, `src/services/pdf/extractText.ts`                                     |
 | Saving, loading, deleting documents  | `src/services/storage/*`                                                                     |
 | PDF editing logic                    | `src/workers/pdf.worker.ts`, `src/services/pdf/engine.ts` and `src/services/pdf/protocol.ts` |
 
@@ -130,7 +135,8 @@ After deploying, open the browser's Network tab, use a few tools, and confirm on
 - **Compress, "Reduce quality" mode** turns pages into images, so text can no longer be selected or searched.
 - **Editing existing text** works by placing a patch over the original line and drawing the new text on top, using standard PDF fonts (Helvetica, Times, Courier). The look can differ slightly from the original font, only Latin characters are supported, and the original text stays in the file's data underneath, so it is not a way to redact sensitive information. Scanned pages, rotated pages and rotated text can't be detected.
 - **Changing page order** with Organize discards the editable annotations (the marks already saved in the PDF stay).
-- **Text to PDF** is intentionally simple: plain text, `#`/`##` headings and `-` bullets using Helvetica. It does not support rich formatting, tables, images, hyperlinks or DOCX/PDF import. Use Annotate or the other tools for existing PDFs.
+- **Text to PDF** is intentionally simple: plain text, `#`/`##` headings and `-` bullets using Helvetica. It does not support rich formatting, tables, images or hyperlinks, and characters outside the standard Latin font set are simplified. Use Annotate or the other tools for existing PDFs.
+- **Word ↔ PDF conversion is structural, not visual.** `.docx` import keeps paragraphs, heading levels and list items, but not exact page layout, columns, floating objects, headers/footers or images. PDF → Word estimates reading order, headings and bullets from text positions; tables and columns are flattened, and scanned PDFs need OCR. Legacy `.doc` files are not supported.
 - **Private browsing** may block or limit IndexedDB. The app shows a clear message when storage is unavailable.
 - OPFS is included as an optional helper for temporary files. It is not used during processing yet.
 

@@ -14,6 +14,8 @@ const Organize = lazy(() => import('./pages/Organize'));
 const Annotate = lazy(() => import('./pages/Annotate'));
 const Compress = lazy(() => import('./pages/Compress'));
 const Write = lazy(() => import('./pages/Write'));
+const WordToPdf = lazy(() => import('./pages/WordToPdf'));
+const PdfToWord = lazy(() => import('./pages/PdfToWord'));
 
 export default function App() {
   return (
@@ -36,6 +38,8 @@ export default function App() {
           <Route path="annotate/:id?" element={<Annotate />} />
           <Route path="compress" element={<Compress />} />
           <Route path="write" element={<Write />} />
+          <Route path="word-to-pdf" element={<WordToPdf />} />
+          <Route path="pdf-to-word" element={<PdfToWord />} />
           <Route path="studio" element={<Navigate to="/write" replace />} />
           <Route path="*" element={<Home />} />
         </Route>

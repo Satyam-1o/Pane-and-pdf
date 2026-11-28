@@ -1,16 +1,22 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { PDFDocument } from 'pdf-lib';
+import JSZip from 'jszip';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { createDocx } from '../src/services/docx/writeDocx';
 
 const samplePdf = join(tmpdir(), 'pane-e2e-sample.pdf');
 const sampleImage = join(tmpdir(), 'pane-e2e-image.png');
+const sampleDocx = join(tmpdir(), 'pane-e2e-sample.docx');
 
 test.beforeAll(async () => {
   const doc = await PDFDocument.create();
-  doc.addPage([595, 842]);
+  const page = doc.addPage([595, 842]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  page.drawText('Editable sample heading', { x: 54, y: 750, size: 20, font });
+  page.drawText('Second line for conversion', { x: 54, y: 720, size: 12, font });
   writeFileSync(samplePdf, await doc.save());
   writeFileSync(
     sampleImage,
@@ -19,6 +25,12 @@ test.beforeAll(async () => {
       'base64',
     ),
   );
+  const word = await createDocx([
+    { kind: 'h1', text: 'Word sample title' },
+    { kind: 'body', text: 'A paragraph from Word.' },
+    { kind: 'bullet', text: 'Bullet from Word' },
+  ]);
+  writeFileSync(sampleDocx, Buffer.from(await word.arrayBuffer()));
 });
 
 async function expectNoSeriousViolations(page: Page) {
@@ -89,14 +101,44 @@ test('text to PDF exports a draft and restores it after reload', async ({ page }
   await expectNoSeriousViolations(page);
 });
 
+test('a Word document converts to a PDF', async ({ page }) => {
+  await page.goto('/word-to-pdf');
+  await page.getByLabel('Drop a Word file here').setInputFiles(sampleDocx);
+  await expect(page.getByText('pane-e2e-sample.docx')).toBeVisible();
+  await page.getByRole('button', { name: 'Convert to PDF' }).click();
+  await expect(page.getByText('PDF created and saved to your Library')).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByRole('button', { name: /Download .*\.pdf/ })).toBeVisible();
+});
+
+test('PDF text converts to an editable Word document', async ({ page }) => {
+  await page.goto('/pdf-to-word');
+  await page.getByLabel('Add a PDF from disk').setInputFiles(samplePdf);
+  const convert = page.getByRole('button', { name: 'Convert to Word' });
+  await expect(convert).toBeEnabled({ timeout: 30_000 });
+  await convert.click();
+  await expect(page.getByText('Word document ready')).toBeVisible({ timeout: 30_000 });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: /Download .*\.docx/ }).click(),
+  ]);
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  const zip = await JSZip.loadAsync(readFileSync(path!));
+  const xml = await zip.file('word/document.xml')!.async('text');
+  expect(xml).toContain('Editable sample heading');
+  expect(xml).toContain('Second line for conversion');
+});
+
 test('the old studio link redirects to the writer', async ({ page }) => {
   await page.goto('/studio');
   await expect(page).toHaveURL(/\/write$/);
   await expect(page.getByRole('heading', { name: 'Text to PDF' })).toBeVisible();
 });
 
-test('library and writer have no serious accessibility issues', async ({ page }) => {
-  for (const path of ['/library', '/write']) {
+test('key tool pages have no serious accessibility issues', async ({ page }) => {
+  for (const path of ['/library', '/write', '/word-to-pdf', '/pdf-to-word']) {
     await page.goto(path);
     await expectNoSeriousViolations(page);
   }

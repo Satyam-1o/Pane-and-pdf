@@ -1,7 +1,7 @@
 // Shared PDF generator for the Text → PDF writer. Both the live preview and
 // the Export button use this, so what you see is what gets saved.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { parseText, wrapText } from '../lib/textPdf';
+import { parseText, wrapText, type TextLine } from '../lib/textPdf';
 
 export type PageSize = 'A4' | 'A3' | 'Letter' | 'Legal';
 export type Orientation = 'portrait' | 'landscape';
@@ -13,24 +13,53 @@ export const PAGE_SIZES: Record<PageSize, readonly [number, number]> = {
   Legal: [612, 1008],
 };
 
-export interface WriteLayout {
-  text: string;
+export interface PdfLayout {
   size: PageSize;
   orientation: Orientation;
   margin: number;
   fontSize: number;
 }
 
+export interface WriteLayout extends PdfLayout {
+  text: string;
+}
+
+/** Standard-font-safe text: smart punctuation and accents are simplified. */
+export function pdfSafeText(value: string): string {
+  const punctuation: Record<string, string> = {
+    '\u2018': "'",
+    '\u2019': "'",
+    '\u201a': "'",
+    '\u201c': '"',
+    '\u201d': '"',
+    '\u201e': '"',
+    '\u2013': '-',
+    '\u2014': '-',
+    '\u2212': '-',
+    '\u2026': '...',
+    '\u00a0': ' ',
+  };
+  return value
+    .replace(
+      /[\u2018\u2019\u201a\u201c\u201d\u201e\u2013\u2014\u2212\u2026\u00a0]/g,
+      (c) => punctuation[c]!,
+    )
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\x20-\x7e\xa1-\xff]/g, '?');
+}
+
 /** Page width and height in PDF points for the chosen paper settings. */
 export function pageDimensions({
   size,
   orientation,
-}: Pick<WriteLayout, 'size' | 'orientation'>): [number, number] {
+}: Pick<PdfLayout, 'size' | 'orientation'>): [number, number] {
   const [short, long] = PAGE_SIZES[size] ?? PAGE_SIZES.A4;
   return orientation === 'landscape' ? [long, short] : [short, long];
 }
 
-export async function createWritePdf(layout: WriteLayout): Promise<Blob> {
+/** Render already-parsed lines into a PDF. Used by the writer and converters. */
+export async function createPdfFromLines(lines: TextLine[], layout: PdfLayout): Promise<Blob> {
   const doc = await PDFDocument.create();
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -39,7 +68,8 @@ export async function createWritePdf(layout: WriteLayout): Promise<Blob> {
   let page = doc.addPage([width, height]);
   let y = height - layout.margin;
 
-  for (const line of parseText(layout.text)) {
+  for (const source of lines) {
+    const line = { ...source, text: pdfSafeText(source.text) };
     if (!line.text) {
       y -= layout.fontSize * 0.8;
       continue;
@@ -77,4 +107,9 @@ export async function createWritePdf(layout: WriteLayout): Promise<Blob> {
 
   const bytes = await doc.save();
   return new Blob([bytes as BlobPart], { type: 'application/pdf' });
+}
+
+/** Build a PDF from the Text → PDF markdown-lite source. */
+export function createWritePdf(layout: WriteLayout): Promise<Blob> {
+  return createPdfFromLines(parseText(layout.text), layout);
 }
