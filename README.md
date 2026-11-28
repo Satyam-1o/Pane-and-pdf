@@ -55,4 +55,4 @@ The app is a static site. Vercel and Cloudflare Pages configs add SPA routing an
 
 ## License
 
-Add a license before making the repository public.
+MIT — see `LICENSE`.
