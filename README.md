@@ -37,7 +37,7 @@ If you add analytics or any external service, update the CSP and the privacy sta
 
 ## Tech stack
 
-React 18 · Vite · TypeScript (everything except the page screens, which are still `.jsx`) · Tailwind CSS · React Router · Lucide React · PDF.js (rendering) · pdf-lib (editing, in a Web Worker) · Canvas API (images) · IndexedDB (storage) · OPFS helpers (optional temp files) · JSZip (multi-file downloads)
+React 18 · Vite · TypeScript throughout · Tailwind CSS · React Router · Lucide React · PDF.js (rendering) · pdf-lib (editing, in a Web Worker) · Canvas API (images) · IndexedDB (storage) · OPFS helpers (optional temp files) · JSZip (multi-file downloads)
 
 ## Getting started
 
@@ -74,7 +74,7 @@ src/
   layout/       Typed top bar, Tools menu, page frame, privacy footer (.tsx)
   components/   Typed shared pieces: PdfPage, DocPicker, DocThumb, ResultPanel (.tsx)
   pages/        One file per screen: Home, Library, Viewer, ImagesToPdf, PdfToImages,
-                MergeSplit, Organize, Annotate, Compress, Studio (.jsx)
+                MergeSplit, Organize, Annotate, Compress, Studio (.tsx)
   hooks/        Typed useLibrary, usePdfDocument, useTask (.ts)
   types/        Shared annotation and image model types
   services/
@@ -86,7 +86,7 @@ src/
   lib/          Formatting, page-range parsing, downloads (.ts)
 ```
 
-Layers depend only downward: pages → components and ui → hooks → services → workers. Restyling `ui/` or `theme.css` cannot affect processing or storage. The services and worker layers are typed end to end: `src/services/pdf/protocol.ts` defines the request/response contract used by both sides, and `src/services/pdf/annotationGeometry.ts` holds the coordinate math that is unit tested independently of pdf-lib. Hooks, shared components and layout are typed too; only the page screens remain `.jsx` and are the last migration step.
+Layers depend only downward: pages → components and ui → hooks → services → workers. Restyling `ui/` or `theme.css` cannot affect processing or storage. The app is fully typed: `src/services/pdf/protocol.ts` defines the worker RPC contract used by both sides, and `src/services/pdf/annotationGeometry.ts` holds coordinate math that is unit tested independently of pdf-lib. Hooks, shared components, layout and every page screen are TypeScript (`.ts`/`.tsx`).
 
 ## Customizing
 
@@ -96,9 +96,9 @@ Layers depend only downward: pages → components and ui → hooks → services 
 | Buttons, cards, dropzone, alerts    | `src/ui/*`                                                                                   |
 | Top bar, Tools menu, footer         | `src/layout/*`                                                                               |
 | Home tiles and Tools menu entries   | `src/config/tools.ts` (add the route in `src/App.tsx`)                                       |
-| Home screen                         | `src/pages/Home.jsx`                                                                         |
+| Home screen                         | `src/pages/Home.tsx`                                                                         |
 | App name, privacy text, limits      | `src/config/app.ts` (also the `<title>` in `index.html`)                                     |
-| One tool's screen                   | `src/pages/<Tool>.jsx`                                                                       |
+| One tool's screen                   | `src/pages/<Tool>.tsx`                                                                       |
 | Saving, loading, deleting documents | `src/services/storage/*`                                                                     |
 | PDF editing logic                   | `src/workers/pdf.worker.ts`, `src/services/pdf/engine.ts` and `src/services/pdf/protocol.ts` |
 
