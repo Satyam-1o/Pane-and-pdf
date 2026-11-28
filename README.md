@@ -9,6 +9,7 @@ Private PDF tools that run entirely in your browser. No uploads, no backend — 
 - Annotate text, highlight and draw
 - Compress PDFs, and convert PDFs ↔ images
 - Browse a local Library with version history, annotations and ZIP backup
+- Install as a PWA and keep using it offline after the first visit
 
 Results can be downloaded; PDF results are also saved to the Library.
 
@@ -55,4 +56,4 @@ The app is a static site. Vercel and Cloudflare Pages configs add SPA routing an
 
 ## License
 
-Add a license before making the repository public.
+MIT — see `LICENSE`.

@@ -22,5 +22,5 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run test:e2e
-      - run: npm run build
       - run: npm run verify:css
+      - run: npm run verify:pwa
