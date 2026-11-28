@@ -10,7 +10,7 @@ Merge, split, annotate, reorganize, compress and convert PDFs without uploading 
 
 | Tool               | What it does                                                                                                                                                                                                                                         |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Text to PDF**    | Write plain text with `#` titles, `##` headings and `-` bullets, choose page size, margins and font size, and export a PDF. Drafts autosave in this browser.                                                                                         |
+| **Text to PDF**    | Write plain text with `#` titles, `##` headings and `-` bullets, choose page size, margins and font size, see a live PDF preview as you type, and export it. Drafts autosave in this browser.                                                        |
 | **Library**        | Stores PDFs in your browser (IndexedDB). They are still there after a refresh. Shows storage use and lets you delete files or clear everything.                                                                                                      |
 | **Viewer**         | Scrollable preview with zoom. Pages render only when they come into view.                                                                                                                                                                            |
 | **Images to PDF**  | Combine JPG, PNG, WebP and other images into one PDF. Reorder them, and choose A4 or match-the-image page size.                                                                                                                                      |
@@ -87,6 +87,7 @@ src/
     storage/    IndexedDB, Blob URL tracking, OPFS helpers, quota checks, ZIP backup (.ts)
     annotationPrefs.ts Versioned read/write of saved editable annotations
     documents.ts PDF import/validation into the library
+    writePdf.ts Shared PDF generator used by the writer's preview and export
     pdf/        PDF.js loading/rendering, image helpers, typed worker client (engine.ts),
                 worker RPC protocol and pure annotation geometry (.ts)
   workers/      pdf.worker.ts: merge, split, organize, annotate, optimize

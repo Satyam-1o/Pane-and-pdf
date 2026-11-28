@@ -65,6 +65,21 @@ test('text to PDF exports a draft and restores it after reload', async ({ page }
   await page.getByRole('textbox', { name: 'Document text' }).fill(body);
   await expect(page.getByText('Saving…')).toBeVisible();
   await expect(page.getByText('Draft saved on this device')).toBeVisible();
+
+  const preview = page.getByRole('region', { name: 'PDF preview' });
+  await expect(page.getByText('1 page')).toBeVisible();
+  const pageCanvas = preview.locator('canvas[aria-label="Page 1"]');
+  await expect(pageCanvas).toBeVisible();
+  await expect
+    .poll(() => pageCanvas.evaluate((c) => c.getBoundingClientRect().height))
+    .toBeGreaterThan(100);
+  const portraitHeight = await pageCanvas.evaluate((c) => c.getBoundingClientRect().height);
+  await page.getByLabel('Orientation').selectOption('landscape');
+  await expect
+    .poll(() => pageCanvas.evaluate((c) => c.getBoundingClientRect().height))
+    .toBeLessThan(portraitHeight - 40);
+  await page.getByLabel('Orientation').selectOption('portrait');
+
   await page.getByRole('button', { name: 'Export PDF' }).click();
   await expect(page.getByText('PDF created and saved to your Library')).toBeVisible({
     timeout: 30_000,

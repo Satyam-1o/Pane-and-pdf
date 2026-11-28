@@ -1,22 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, PageHeader, Spinner } from '../ui';
+import PdfPage from '../components/PdfPage';
 import ResultPanel from '../components/ResultPanel';
 import { useLibrary } from '../hooks/useLibrary';
+import { usePdfDocument } from '../hooks/usePdfDocument';
 import { useTask } from '../hooks/useTask';
 import { saveResultPdf } from '../services/documents';
-import { parseText, wrapText } from '../lib/textPdf';
+import {
+  createWritePdf,
+  pageDimensions,
+  PAGE_SIZES,
+  type Orientation,
+  type PageSize,
+  type WriteLayout,
+} from '../services/writePdf';
 
-type PageSize = 'A4' | 'A3' | 'Letter' | 'Legal';
-type Orientation = 'portrait' | 'landscape';
-
-interface Draft {
+interface Draft extends WriteLayout {
   name: string;
-  text: string;
-  size: PageSize;
-  orientation: Orientation;
-  margin: number;
-  fontSize: number;
 }
 
 interface Result {
@@ -34,12 +34,6 @@ const DEFAULT: Draft = {
   margin: 54,
   fontSize: 12,
 };
-const pageSizes: Record<PageSize, [number, number]> = {
-  A4: [595.28, 841.89],
-  A3: [841.89, 1190.55],
-  Letter: [612, 792],
-  Legal: [612, 1008],
-};
 
 export default function Write() {
   const [draft, setDraft] = useState<Draft>(() => {
@@ -52,9 +46,26 @@ export default function Write() {
   });
   const [status, setStatus] = useState<'saved' | 'saving'>('saved');
   const [result, setResult] = useState<Result | null>(null);
+  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
+  const [previewBuilding, setPreviewBuilding] = useState(true);
+  const [previewError, setPreviewError] = useState('');
+  const [previewWidth, setPreviewWidth] = useState(480);
+  const previewBox = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
   const { busy, error, run } = useTask();
   const { refresh } = useLibrary();
+
+  // The document name only affects the export filename, not the PDF itself.
+  const layout = useMemo<WriteLayout>(
+    () => ({
+      text: draft.text,
+      size: draft.size,
+      orientation: draft.orientation,
+      margin: draft.margin,
+      fontSize: draft.fontSize,
+    }),
+    [draft.text, draft.size, draft.orientation, draft.margin, draft.fontSize],
+  );
 
   useEffect(() => {
     if (!mounted.current) {
@@ -73,6 +84,52 @@ export default function Write() {
     return () => clearTimeout(timer);
   }, [draft]);
 
+  // Build the same PDF the Export button will save, debounced while typing.
+  useEffect(() => {
+    let cancelled = false;
+    setPreviewBuilding(true);
+    setPreviewError('');
+    const timer = setTimeout(() => {
+      void createWritePdf(layout)
+        .then((blob) => {
+          if (cancelled) return;
+          setPreviewBlob(blob);
+          setPreviewBuilding(false);
+        })
+        .catch((cause: unknown) => {
+          if (cancelled) return;
+          setPreviewError(cause instanceof Error ? cause.message : String(cause));
+          setPreviewBuilding(false);
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [layout]);
+
+  const { pdf, loading: pdfLoading, error: pdfError } = usePdfDocument(previewBlob);
+  const previewUpdating = previewBuilding || pdfLoading;
+  const previewMessage = previewError || pdfError?.message || '';
+
+  useEffect(() => {
+    const el = previewBox.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const width = el.clientWidth - 24; // match the container's p-3 padding
+      if (width > 0) setPreviewWidth(width);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const [pageWidth] = pageDimensions(layout);
+  const scale = Math.max(0.2, Math.min(1, previewWidth / pageWidth));
+  const pages = pdf ? Array.from({ length: pdf.numPages }, (_, i) => i + 1) : [];
+
   function update<K extends keyof Draft>(key: K, value: Draft[K]): void {
     setDraft((previous) => ({ ...previous, [key]: value }));
     setResult(null);
@@ -80,54 +137,7 @@ export default function Write() {
 
   const exportPdf = () =>
     run(async () => {
-      const doc = await PDFDocument.create();
-      const regular = await doc.embedFont(StandardFonts.Helvetica);
-      const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-      const [short, long] = pageSizes[draft.size] ?? pageSizes.A4;
-      const W = draft.orientation === 'landscape' ? long : short;
-      const H = draft.orientation === 'landscape' ? short : long;
-      const maxWidth = W - draft.margin * 2;
-      let page = doc.addPage([W, H]);
-      let y = H - draft.margin;
-
-      for (const line of parseText(draft.text)) {
-        if (!line.text) {
-          y -= draft.fontSize * 0.8;
-          continue;
-        }
-        const size =
-          line.kind === 'h1'
-            ? draft.fontSize * 1.9
-            : line.kind === 'h2'
-              ? draft.fontSize * 1.45
-              : draft.fontSize;
-        const font = line.kind === 'body' ? regular : bold;
-        const indent = line.kind === 'bullet' ? 14 : 0;
-        const rows = wrapText(line.text, maxWidth - indent, (value) =>
-          font.widthOfTextAtSize(value, size),
-        );
-        const lineHeight = size * 1.45;
-
-        for (const [index, row] of rows.entries()) {
-          if (y - lineHeight < draft.margin) {
-            page = doc.addPage([W, H]);
-            y = H - draft.margin;
-          }
-          const prefix = line.kind === 'bullet' ? (index === 0 ? '• ' : '  ') : '';
-          page.drawText(`${prefix}${row}`, {
-            x: draft.margin,
-            y: y - size,
-            size,
-            font,
-            color: rgb(0.1, 0.12, 0.15),
-          });
-          y -= lineHeight;
-        }
-        y -= size * 0.35;
-      }
-
-      const bytes = await doc.save();
-      const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
+      const blob = await createWritePdf(layout);
       const fileName = `${(draft.name.trim() || 'document').replace(/[\\/:*?"<>|]/g, '_')}.pdf`;
       const meta = await saveResultPdf(blob, fileName, 'text-to-pdf');
       await refresh();
@@ -135,109 +145,150 @@ export default function Write() {
     });
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5">
       <PageHeader
         title="Text to PDF"
-        description="Write plain text with simple headings and bullets, then export a PDF. Everything happens in this browser."
+        description="Write plain text with simple headings and bullets, see the PDF as you type, then export it. Everything happens in this browser."
       />
-      <Card className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label htmlFor="write-name" className="space-y-1 text-sm">
-            Document name
-            <input
-              id="write-name"
-              aria-label="Document name"
-              value={draft.name}
-              onChange={(e) => update('name', e.target.value)}
-              className="w-full rounded-ui border border-line bg-surface px-3 py-2"
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+        <Card className="min-w-0 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label htmlFor="write-name" className="space-y-1 text-sm">
+              Document name
+              <input
+                id="write-name"
+                aria-label="Document name"
+                value={draft.name}
+                onChange={(e) => update('name', e.target.value)}
+                className="w-full rounded-ui border border-line bg-surface px-3 py-2"
+              />
+            </label>
+            <label htmlFor="write-size" className="space-y-1 text-sm">
+              Paper size
+              <select
+                id="write-size"
+                aria-label="Paper size"
+                value={draft.size}
+                onChange={(e) => update('size', e.target.value as PageSize)}
+                className="w-full rounded-ui border border-line bg-surface px-3 py-2"
+              >
+                {Object.keys(PAGE_SIZES).map((size) => (
+                  <option key={size}>{size}</option>
+                ))}
+              </select>
+            </label>
+            <label htmlFor="write-orientation" className="space-y-1 text-sm">
+              Orientation
+              <select
+                id="write-orientation"
+                aria-label="Orientation"
+                value={draft.orientation}
+                onChange={(e) => update('orientation', e.target.value as Orientation)}
+                className="w-full rounded-ui border border-line bg-surface px-3 py-2"
+              >
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </label>
+            <label htmlFor="write-font" className="space-y-1 text-sm">
+              Font size <span className="text-muted">{draft.fontSize} pt</span>
+              <input
+                id="write-font"
+                aria-label="Font size"
+                type="range"
+                min="9"
+                max="24"
+                value={draft.fontSize}
+                onChange={(e) => update('fontSize', Number(e.target.value))}
+                className="block w-full"
+              />
+            </label>
+            <label htmlFor="write-margin" className="space-y-1 text-sm sm:col-span-2">
+              Margin <span className="text-muted">{Math.round((draft.margin / 72) * 25.4)} mm</span>
+              <input
+                id="write-margin"
+                aria-label="Margin"
+                type="range"
+                min="24"
+                max="96"
+                value={draft.margin}
+                onChange={(e) => update('margin', Number(e.target.value))}
+                className="block w-full"
+              />
+            </label>
+          </div>
+          <label htmlFor="write-text" className="block space-y-1 text-sm">
+            Your text
+            <textarea
+              id="write-text"
+              aria-label="Document text"
+              rows={16}
+              value={draft.text}
+              onChange={(e) => update('text', e.target.value)}
+              placeholder={
+                '# Title\n\n## Heading\n\nWrite a paragraph here.\n- A bullet\n- Another bullet'
+              }
+              className="w-full rounded-ui border border-line bg-surface px-3 py-2 font-mono text-sm"
             />
           </label>
-          <label htmlFor="write-size" className="space-y-1 text-sm">
-            Paper size
-            <select
-              id="write-size"
-              aria-label="Paper size"
-              value={draft.size}
-              onChange={(e) => update('size', e.target.value as PageSize)}
-              className="w-full rounded-ui border border-line bg-surface px-3 py-2"
+          <p className="text-xs text-muted">
+            Use <code># </code> for a title, <code>## </code> for a heading and <code>- </code> for
+            bullets. Other lines are plain paragraphs. Text wraps automatically across pages.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="primary"
+              disabled={busy || !draft.text.trim()}
+              onClick={() => void exportPdf()}
             >
-              {Object.keys(pageSizes).map((size) => (
-                <option key={size}>{size}</option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="write-orientation" className="space-y-1 text-sm">
-            Orientation
-            <select
-              id="write-orientation"
-              aria-label="Orientation"
-              value={draft.orientation}
-              onChange={(e) => update('orientation', e.target.value as Orientation)}
-              className="w-full rounded-ui border border-line bg-surface px-3 py-2"
-            >
-              <option value="portrait">Portrait</option>
-              <option value="landscape">Landscape</option>
-            </select>
-          </label>
-          <label htmlFor="write-font" className="space-y-1 text-sm">
-            Font size <span className="text-muted">{draft.fontSize} pt</span>
-            <input
-              id="write-font"
-              aria-label="Font size"
-              type="range"
-              min="9"
-              max="24"
-              value={draft.fontSize}
-              onChange={(e) => update('fontSize', Number(e.target.value))}
-              className="block w-full"
-            />
-          </label>
-          <label htmlFor="write-margin" className="space-y-1 text-sm sm:col-span-2">
-            Margin <span className="text-muted">{Math.round((draft.margin / 72) * 25.4)} mm</span>
-            <input
-              id="write-margin"
-              aria-label="Margin"
-              type="range"
-              min="24"
-              max="96"
-              value={draft.margin}
-              onChange={(e) => update('margin', Number(e.target.value))}
-              className="block w-full"
-            />
-          </label>
-        </div>
-        <label htmlFor="write-text" className="block space-y-1 text-sm">
-          Your text
-          <textarea
-            id="write-text"
-            aria-label="Document text"
-            rows={16}
-            value={draft.text}
-            onChange={(e) => update('text', e.target.value)}
-            placeholder={
-              '# Title\n\n## Heading\n\nWrite a paragraph here.\n- A bullet\n- Another bullet'
-            }
-            className="w-full rounded-ui border border-line bg-surface px-3 py-2 font-mono text-sm"
-          />
-        </label>
-        <p className="text-xs text-muted">
-          Use <code># </code> for a title, <code>## </code> for a heading and <code>- </code> for
-          bullets. Other lines are plain paragraphs. Text wraps automatically across pages.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="primary"
-            disabled={busy || !draft.text.trim()}
-            onClick={() => void exportPdf()}
+              {busy && <Spinner />} Export PDF
+            </Button>
+            <span className="text-xs text-muted">
+              {status === 'saving' ? 'Saving…' : 'Draft saved on this device'}
+            </span>
+          </div>
+          {error && <Alert>{error}</Alert>}
+        </Card>
+
+        <Card className="min-w-0 space-y-3 lg:sticky lg:top-4 lg:self-start">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold">Live PDF preview</h2>
+            <span aria-live="polite" className="text-xs text-muted">
+              {previewUpdating
+                ? 'Updating…'
+                : pdf
+                  ? `${pdf.numPages} page${pdf.numPages === 1 ? '' : 's'}`
+                  : 'No preview'}
+            </span>
+          </div>
+          <div
+            ref={previewBox}
+            role="region"
+            aria-label="PDF preview"
+            // Scrollable regions must be keyboard-focusable (axe rule scrollable-region-focusable).
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex={0}
+            className="max-h-[70vh] overflow-auto rounded-ui border border-line bg-surface-2 p-3"
           >
-            {busy && <Spinner />} Export PDF
-          </Button>
-          <span className="text-xs text-muted">
-            {status === 'saving' ? 'Saving…' : 'Draft saved on this device'}
-          </span>
-        </div>
-        {error && <Alert>{error}</Alert>}
-      </Card>
+            {previewMessage && <Alert>{previewMessage}</Alert>}
+            {!pdf && !previewMessage && (
+              <div className="flex h-64 items-center justify-center text-sm text-muted">
+                {previewUpdating ? 'Preparing preview…' : 'Your preview will appear here.'}
+              </div>
+            )}
+            {pdf && (
+              <div className="mx-auto flex w-fit flex-col items-center gap-4">
+                {pages.map((pageNumber) => (
+                  <PdfPage key={pageNumber} pdf={pdf} pageNumber={pageNumber} scale={scale} eager />
+                ))}
+              </div>
+            )}
+          </div>
+          <p className="text-xs text-muted">
+            This is the actual generated PDF, rendered as you type — not a rough mock-up.
+          </p>
+        </Card>
+      </div>
       {result && <ResultPanel title="PDF created and saved to your Library" items={[result]} />}
     </div>
   );
