@@ -10,7 +10,6 @@ Private PDF tools that run entirely in your browser. No uploads, no backend — 
 - Compress PDFs, and convert PDFs ↔ images
 - Browse a local Library with version history, annotations and ZIP backup
 - Install as a PWA and keep using it offline after the first visit
-- good
 
 Results can be downloaded; PDF results are also saved to the Library.
 
