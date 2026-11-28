@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
 import JSZip from 'jszip';
 import {
@@ -27,8 +27,24 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { loadPdf } from '../services/pdf/pdfjs';
-import Button from '../ui/Button';
-import { Alert } from '../ui';
+import { Alert, Button, PromptDialog } from '../ui';
+import { downloadBlob } from '../lib/download';
+import { sanitizeHtml } from '../lib/sanitizeHtml';
+import {
+  currentRange,
+  saveSelection,
+  restoreSelection,
+  toggleInline,
+  setInlineStyle,
+  formatBlock,
+  toggleList,
+  insertHtml,
+  insertText,
+  getActiveFormats,
+  emptyFormats,
+  type EditorFormats,
+} from '../lib/editorCommands';
+import { parseColor } from '../lib/editorColor';
 
 const KEY = 'pane-document-studio-v1';
 const starter =
@@ -68,6 +84,13 @@ interface SavedDocument {
   pageColor?: string;
 }
 
+interface TextRun {
+  text: string;
+  bold: boolean;
+  italic: boolean;
+  color: [number, number, number];
+}
+
 const ENTITIES: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -88,36 +111,25 @@ function readData(file: File): Promise<string> {
   });
 }
 
-function parseColor(c: string) {
-  const m = c.match(/\d+/g) ?? [];
-  return rgb(Number(m[0] ?? 23) / 255, Number(m[1] ?? 43) / 255, Number(m[2] ?? 77) / 255);
-}
-
 function safeName(s: string): string {
   return s.replace(/[\\/:*?"<>|]/g, '_').trim() || 'document';
-}
-
-function download(blob: Blob, name: string): void {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 interface ToolProps {
   icon: LucideIcon;
   title: string;
   onClick: () => void;
+  active?: boolean;
 }
 
-function Tool({ icon: Icon, title, onClick }: ToolProps) {
+function Tool({ icon: Icon, title, onClick, active = false }: ToolProps) {
   return (
     <button
       type="button"
       title={title}
       aria-label={title}
-      className="tool-button"
+      aria-pressed={active}
+      className={`tool-button${active ? ' active' : ''}`}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
     >
@@ -131,6 +143,8 @@ export default function Studio() {
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const selectionRef = useRef<Range | null>(null);
+  const historyRef = useRef<{ stack: string[]; index: number }>({ stack: [], index: 0 });
   const [name, setName] = useState('Untitled document');
   const [saved, setSaved] = useState('Saved');
   const [size, setSize] = useState<PageSize>('A4');
@@ -143,6 +157,57 @@ export default function Studio() {
   const [zoom, setZoom] = useState(100);
   const [fontSize, setFontSize] = useState('12');
   const [font, setFont] = useState('Arial');
+  const [formats, setFormats] = useState<EditorFormats>(emptyFormats);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const latest = useRef({ name, size, orientation, margin, pageColor });
+  latest.current = { name, size, orientation, margin, pageColor };
+
+  const setDocumentHtml = useCallback((html: string) => {
+    if (!editor.current) return;
+    editor.current.innerHTML = sanitizeHtml(html);
+    historyRef.current = { stack: [editor.current.innerHTML], index: 0 };
+    selectionRef.current = null;
+    setFormats(emptyFormats);
+  }, []);
+
+  const record = () => {
+    const root = editor.current;
+    if (!root) return;
+    const { stack, index } = historyRef.current;
+    const html = root.innerHTML;
+    if (stack[index] === html) return;
+    stack.splice(index + 1);
+    stack.push(html);
+    if (stack.length > 60) stack.shift();
+    historyRef.current = { stack, index: stack.length - 1 };
+  };
+
+  const persist = () => {
+    const root = editor.current;
+    if (!root) return;
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({
+          ...latest.current,
+          html: sanitizeHtml(root.innerHTML),
+          updatedAt: Date.now(),
+        }),
+      );
+      setSaved('Saved');
+    } catch {
+      setSaved('Not saved');
+    }
+  };
+
+  const scheduleSave = () => {
+    setSaved('Saving…');
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      record();
+      persist();
+    }, 700);
+  };
 
   useEffect(() => {
     try {
@@ -154,68 +219,57 @@ export default function Studio() {
         setOrientation(d.orientation === 'landscape' ? 'landscape' : 'portrait');
         setMargin(d.margin ?? 54);
         setPageColor(d.pageColor || '#ffffff');
-        if (editor.current) editor.current.innerHTML = d.html || starter;
       }
+      setDocumentHtml(d?.html || starter);
     } catch {
-      // no saved document
+      setDocumentHtml(starter);
     }
-  }, []);
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+  }, [setDocumentHtml]);
+
   useEffect(() => {
-    if (editor.current && editor.current.innerHTML === '') editor.current.innerHTML = starter;
+    const onChange = () => {
+      const root = editor.current;
+      if (!root) return;
+      const range = currentRange(root);
+      if (!range) return;
+      selectionRef.current = range.cloneRange();
+      setFormats((previous) => {
+        const next = getActiveFormats(root);
+        return JSON.stringify(previous) === JSON.stringify(next) ? previous : next;
+      });
+    };
+    document.addEventListener('selectionchange', onChange);
+    return () => document.removeEventListener('selectionchange', onChange);
   }, []);
 
-  const save = () => {
-    if (!editor.current) return;
-    localStorage.setItem(
-      KEY,
-      JSON.stringify({
-        name,
-        html: editor.current.innerHTML,
-        size,
-        orientation,
-        margin,
-        pageColor,
-        updatedAt: Date.now(),
-      }),
-    );
-    setSaved('Saved');
-  };
-  const scheduleSave = () => {
-    setSaved('Saving…');
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(save, 700);
-  };
-  const command = (cmd: string, value: string | null = null) => {
-    editor.current?.focus();
-    document.execCommand(cmd, false, value ?? undefined);
+  /** Apply a command with the caret restored after toolbar focus changes. */
+  const run = (action: (root: HTMLElement) => void) => {
+    const root = editor.current;
+    if (!root) return;
+    restoreSelection(selectionRef.current);
+    action(root);
+    selectionRef.current = saveSelection(root);
+    setFormats(getActiveFormats(root));
+    record();
     scheduleSave();
   };
-  const insert = (html: string) => {
-    editor.current?.focus();
-    document.execCommand('insertHTML', false, html);
+
+  const travel = (delta: number) => {
+    const state = historyRef.current;
+    const next = state.index + delta;
+    if (next < 0 || next >= state.stack.length || !editor.current) return;
+    state.index = next;
+    editor.current.innerHTML = state.stack[next]!;
+    setFormats(emptyFormats);
     scheduleSave();
   };
-  const updateName = (v: string) => {
-    setName(v);
-    setSaved('Saving…');
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      if (editor.current) {
-        localStorage.setItem(
-          KEY,
-          JSON.stringify({
-            name: v,
-            html: editor.current.innerHTML,
-            size,
-            orientation,
-            margin,
-            pageColor,
-            updatedAt: Date.now(),
-          }),
-        );
-        setSaved('Saved');
-      }
-    }, 700);
+
+  const updateName = (value: string) => {
+    setName(value);
+    scheduleSave();
   };
 
   const importFile = async (file: File) => {
@@ -268,7 +322,7 @@ export default function Studio() {
       } else {
         throw new Error('Choose a PDF, DOCX, PNG, JPG, or WebP file.');
       }
-      if (editor.current) editor.current.innerHTML = html || '<p></p>';
+      setDocumentHtml(html || '<p></p>');
       setName(file.name.replace(/\.(pdf|docx|png|jpe?g|webp)$/i, ''));
       scheduleSave();
     } catch (cause) {
@@ -279,19 +333,25 @@ export default function Studio() {
   const exportPdf = async () => {
     try {
       setError('');
-      if (!editor.current) return;
+      const root = editor.current;
+      if (!root) return;
       const doc = await PDFDocument.create();
       const fontReg = await doc.embedFont(StandardFonts.Helvetica);
       const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+      const fontItalic = await doc.embedFont(StandardFonts.HelveticaOblique);
+      const fontBoldItalic = await doc.embedFont(StandardFonts.HelveticaBoldOblique);
       const [sw, sh] = pageSizes[size] ?? pageSizes.A4;
       const W = orientation === 'landscape' ? sh : sw;
       const H = orientation === 'landscape' ? sw : sh;
       const blocks = Array.from(
-        editor.current.querySelectorAll('h1,h2,h3,h4,p,li,blockquote,hr.page-break,div.page-break'),
+        root.querySelectorAll('h1,h2,h3,h4,p,li,blockquote,hr.page-break,div.page-break,table'),
       );
       let page: PDFPage = doc.addPage([W, H]);
       let y = H - margin;
+      let x = margin;
       let pageNumber = 1;
+      const fontFor = (bold: boolean, italic: boolean) =>
+        bold ? (italic ? fontBoldItalic : fontBold) : italic ? fontItalic : fontReg;
       const drawHeader = () => {
         page.drawText(name, {
           x: margin,
@@ -308,67 +368,134 @@ export default function Studio() {
           color: rgb(0.4, 0.4, 0.4),
         });
       };
-      drawHeader();
       const fresh = () => {
         page = doc.addPage([W, H]);
         pageNumber++;
         y = H - margin;
+        x = margin;
         drawHeader();
       };
+      drawHeader();
+
+      const addRuns = (node: Node, flags: Omit<TextRun, 'text'>, out: TextRun[]): void => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const text = node.textContent ?? '';
+          if (text.trim()) out.push({ ...flags, text });
+          return;
+        }
+        if (!(node instanceof Element)) return;
+        const next = { ...flags };
+        if (node.tagName === 'STRONG' || node.tagName === 'B') next.bold = true;
+        if (node.tagName === 'EM' || node.tagName === 'I') next.italic = true;
+        const inline = (node as HTMLElement).style.color;
+        if (inline) next.color = parseColor(inline);
+        node.childNodes.forEach((child) => addRuns(child, next, out));
+      };
+
       for (const el of blocks) {
         if (el.classList.contains('page-break')) {
           fresh();
           continue;
         }
-        const text = ((el as HTMLElement).innerText || '').trim();
-        if (!text) continue;
         const heading = /^H[1-4]$/.test(el.tagName);
         const fs = heading ? (el.tagName === 'H1' ? 22 : el.tagName === 'H2' ? 17 : 14) : 11;
-        const activeFont = heading ? fontBold : fontReg;
         const lineHeight = fs * 1.5;
-        const maxW = W - margin * 2;
-        const words = text.split(/\s+/);
-        let line = '';
-        const strings: string[] = [];
-        for (const word of words) {
-          const t = line ? `${line} ${word}` : word;
-          if (activeFont.widthOfTextAtSize(t, fs) > maxW && line) {
-            strings.push(line);
-            line = word;
-          } else line = t;
+        const runs: TextRun[] = [];
+        addRuns(
+          el,
+          {
+            bold: heading,
+            italic: false,
+            color: parseColor(getComputedStyle(el).color),
+          },
+          runs,
+        );
+        if (!runs.length) continue;
+        const longest = runs.reduce((sum, run) => sum + run.text.length, 0);
+        if (y - Math.max(1, Math.ceil(longest / 65)) * lineHeight < margin) fresh();
+
+        const prefix =
+          el.tagName === 'LI'
+            ? el.parentElement?.tagName === 'OL'
+              ? `${Array.from(el.parentElement.children).indexOf(el) + 1}. `
+              : '• '
+            : '';
+        if (prefix) {
+          page.drawText(prefix, {
+            x: margin,
+            y: y - fs,
+            size: fs,
+            font: fontReg,
+            color: rgb(0.2, 0.2, 0.2),
+          });
+          x = margin + fontReg.widthOfTextAtSize(prefix, fs);
+        } else {
+          x = margin;
         }
-        if (line) strings.push(line);
-        const height = strings.length * lineHeight + 12;
-        if (y - height < margin) fresh();
-        const color = parseColor(getComputedStyle(el).color);
-        for (const row of strings) {
-          page.drawText(row, { x: margin, y: y - fs, size: fs, font: activeFont, color });
-          y -= lineHeight;
+        const textStart = x;
+        for (const run of runs) {
+          const font = fontFor(run.bold, run.italic);
+          for (const word of run.text.split(/\s+/).filter(Boolean)) {
+            const label = x > textStart + 0.01 ? ` ${word}` : word;
+            const width = font.widthOfTextAtSize(label, fs);
+            if (x + width > W - margin && x > textStart + 0.01) {
+              x = margin;
+              y -= lineHeight;
+              if (y < margin) fresh();
+            }
+            page.drawText(label, {
+              x,
+              y: y - fs,
+              size: fs,
+              font,
+              color: rgb(...run.color),
+            });
+            x += width;
+          }
         }
-        y -= 12;
+        y -= lineHeight + 8;
+
+        for (const img of Array.from(el.querySelectorAll('img'))) {
+          const src = img.getAttribute('src') ?? '';
+          if (!/^data:image\/(png|jpeg|jpg);base64,/i.test(src)) continue;
+          const bytes = Uint8Array.from(atob(src.slice(src.indexOf(',') + 1)), (c) =>
+            c.charCodeAt(0),
+          );
+          const image = src.includes('image/png')
+            ? await doc.embedPng(bytes)
+            : await doc.embedJpg(bytes);
+          const scale = Math.min((W - margin * 2) / image.width, 260 / image.height, 1);
+          const width = image.width * scale;
+          const height = image.height * scale;
+          if (y - height < margin) fresh();
+          page.drawImage(image, { x: margin, y: y - height, width, height });
+          y -= height + 12;
+        }
       }
       const bytes = await doc.save();
-      download(new Blob([bytes as BlobPart], { type: 'application/pdf' }), `${safeName(name)}.pdf`);
+      downloadBlob(
+        new Blob([bytes as BlobPart], { type: 'application/pdf' }),
+        `${safeName(name)}.pdf`,
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'PDF export failed.');
     }
   };
 
-  const doUndo = (redo = false) => command(redo ? 'redo' : 'undo');
-  const addLink = () => {
-    const url = window.prompt('Enter a website, email, or telephone link');
-    if (url) {
-      const safe = /^(https?:|mailto:|tel:)/i.test(url) ? url : `https://${url}`;
-      command('createLink', safe);
-    }
-  };
   const addImage = async (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) {
-      insert(
-        `<img src="${await readData(f)}" alt="${escapeHtml(f.name)}" style="max-width:100%;height:auto">`,
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const data = await readData(file);
+      run((root) =>
+        insertHtml(
+          root,
+          `<img src="${data}" alt="${escapeHtml(file.name)}" style="max-width:100%;height:auto">`,
+        ),
       );
-      e.target.value = '';
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not insert this image.');
     }
   };
 
@@ -376,6 +503,7 @@ export default function Studio() {
   const width = (orientation === 'landscape' ? dimensions[1] : dimensions[0]) * 0.96 * (zoom / 100);
   const height =
     (orientation === 'landscape' ? dimensions[0] : dimensions[1]) * 0.96 * (zoom / 100);
+  const blockValue = formats.heading ?? (formats.quote ? 'BLOCKQUOTE' : 'P');
 
   return (
     <div className="studio-shell -mx-4 -my-8 min-h-[calc(100vh-64px)] bg-[#eef1f4] md:-mx-10">
@@ -400,10 +528,16 @@ export default function Studio() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button title="Save now" onClick={save}>
+          <Button
+            title="Save now"
+            onClick={() => {
+              record();
+              persist();
+            }}
+          >
             <Save size={15} /> Save
           </Button>
-          <Button title="Export a PDF" variant="primary" onClick={exportPdf}>
+          <Button title="Export a PDF" variant="primary" onClick={() => void exportPdf()}>
             <Download size={15} /> Export PDF
           </Button>
         </div>
@@ -413,8 +547,8 @@ export default function Studio() {
           <select
             title="Text style"
             aria-label="Text style"
-            onChange={(e) => command('formatBlock', e.target.value)}
-            defaultValue="P"
+            value={blockValue}
+            onChange={(e) => run((root) => formatBlock(root, e.target.value))}
           >
             <option value="P">Paragraph</option>
             <option value="H1">Heading 1</option>
@@ -429,7 +563,7 @@ export default function Studio() {
             value={font}
             onChange={(e) => {
               setFont(e.target.value);
-              command('fontName', e.target.value);
+              run((root) => setInlineStyle(root, 'font-family', `"${e.target.value}", sans-serif`));
             }}
           >
             <option>Arial</option>
@@ -446,55 +580,89 @@ export default function Studio() {
             max="96"
             value={fontSize}
             onChange={(e) => {
-              setFontSize(e.target.value);
-              command('fontSize', '3');
-              const sel = getSelection();
-              if (sel?.rangeCount) {
-                const span = document.createElement('span');
-                span.style.fontSize = `${e.target.value}pt`;
-                try {
-                  sel.getRangeAt(0).surroundContents(span);
-                } catch {
-                  // selection cannot be wrapped
-                }
-              }
+              const value = e.target.value;
+              setFontSize(value);
+              run((root) => setInlineStyle(root, 'font-size', value ? `${value}pt` : ''));
             }}
             className="w-[58px]"
           />
           <span className="text-xs text-muted">pt</span>
-          <Tool icon={Bold} title="Bold" onClick={() => command('bold')} />
-          <Tool icon={Italic} title="Italic" onClick={() => command('italic')} />
-          <Tool icon={Underline} title="Underline" onClick={() => command('underline')} />
+          <Tool
+            icon={Bold}
+            title="Bold"
+            active={formats.bold}
+            onClick={() => run((root) => toggleInline(root, 'strong'))}
+          />
+          <Tool
+            icon={Italic}
+            title="Italic"
+            active={formats.italic}
+            onClick={() => run((root) => toggleInline(root, 'em'))}
+          />
+          <Tool
+            icon={Underline}
+            title="Underline"
+            active={formats.underline}
+            onClick={() => run((root) => toggleInline(root, 'u'))}
+          />
           <Tool
             icon={Strikethrough}
             title="Strikethrough"
-            onClick={() => command('strikeThrough')}
+            active={formats.strike}
+            onClick={() => run((root) => toggleInline(root, 's'))}
           />
-          <Tool icon={Undo2} title="Undo" onClick={() => doUndo()} />
-          <Tool icon={Redo2} title="Redo" onClick={() => doUndo(true)} />
+          <Tool icon={Undo2} title="Undo" onClick={() => travel(-1)} />
+          <Tool icon={Redo2} title="Redo" onClick={() => travel(1)} />
         </div>
         <div className="tool-row">
-          <Tool icon={AlignLeft} title="Align left" onClick={() => command('justifyLeft')} />
-          <Tool icon={AlignCenter} title="Align center" onClick={() => command('justifyCenter')} />
-          <Tool icon={AlignRight} title="Align right" onClick={() => command('justifyRight')} />
-          <Tool icon={List} title="Bulleted list" onClick={() => command('insertUnorderedList')} />
+          <Tool
+            icon={AlignLeft}
+            title="Align left"
+            onClick={() => run((root) => setInlineStyle(root, 'text-align', 'left'))}
+          />
+          <Tool
+            icon={AlignCenter}
+            title="Align center"
+            onClick={() => run((root) => setInlineStyle(root, 'text-align', 'center'))}
+          />
+          <Tool
+            icon={AlignRight}
+            title="Align right"
+            onClick={() => run((root) => setInlineStyle(root, 'text-align', 'right'))}
+          />
+          <Tool
+            icon={List}
+            title="Bulleted list"
+            active={formats.list === 'ul'}
+            onClick={() => run((root) => toggleList(root, 'ul'))}
+          />
           <Tool
             icon={ListOrdered}
             title="Numbered list"
-            onClick={() => command('insertOrderedList')}
+            active={formats.list === 'ol'}
+            onClick={() => run((root) => toggleList(root, 'ol'))}
           />
           <Tool
             icon={Quote}
             title="Block quote"
-            onClick={() => command('formatBlock', 'BLOCKQUOTE')}
+            active={formats.quote}
+            onClick={() => run((root) => formatBlock(root, 'BLOCKQUOTE'))}
           />
-          <Tool icon={Link2} title="Insert hyperlink" onClick={addLink} />
+          <Tool
+            icon={Link2}
+            title="Insert hyperlink"
+            active={formats.link}
+            onClick={() => setLinkOpen(true)}
+          />
           <Tool
             icon={Table2}
             title="Insert table"
             onClick={() =>
-              insert(
-                '<table><tbody><tr><td>Cell</td><td>Cell</td></tr><tr><td>Cell</td><td>Cell</td></tr></tbody></table><p></p>',
+              run((root) =>
+                insertHtml(
+                  root,
+                  '<table><tbody><tr><td>Cell</td><td>Cell</td></tr><tr><td>Cell</td><td>Cell</td></tr></tbody></table><p></p>',
+                ),
               )
             }
           />
@@ -506,14 +674,14 @@ export default function Studio() {
               type="file"
               accept="image/*"
               aria-label="Insert image"
-              onChange={addImage}
+              onChange={(e) => void addImage(e)}
               hidden
             />
           </label>
           <Tool
             icon={Minus}
             title="Insert horizontal rule"
-            onClick={() => command('insertHorizontalRule')}
+            onClick={() => run((root) => insertHtml(root, '<hr class="page-break">'))}
           />
           <label className="tool-color" title="Text color" htmlFor="studio-text-color">
             <span>A</span>
@@ -521,7 +689,7 @@ export default function Studio() {
               id="studio-text-color"
               aria-label="Text color"
               type="color"
-              onChange={(e) => command('foreColor', e.target.value)}
+              onChange={(e) => run((root) => setInlineStyle(root, 'color', e.target.value))}
             />
           </label>
           <label className="tool-color" title="Highlight color" htmlFor="studio-highlight-color">
@@ -530,15 +698,20 @@ export default function Studio() {
               id="studio-highlight-color"
               aria-label="Highlight color"
               type="color"
-              onChange={(e) => command('hiliteColor', e.target.value)}
+              onChange={(e) =>
+                run((root) => setInlineStyle(root, 'background-color', e.target.value))
+              }
             />
           </label>
           <Tool
             icon={FilePlus2}
             title="Insert page break"
             onClick={() =>
-              insert(
-                '<div class="page-break" style="break-before:page;border-top:1px dashed #aaa;margin:28px 0;padding-top:12px">Page break</div>',
+              run((root) =>
+                insertHtml(
+                  root,
+                  '<div class="page-break" style="break-before:page;padding-top:20px"></div><h1>New page</h1><p></p>',
+                ),
               )
             }
           />
@@ -568,8 +741,11 @@ export default function Studio() {
                 <Button
                   className="w-full"
                   onClick={() =>
-                    insert(
-                      '<div class="page-break" style="break-before:page;padding-top:20px"></div><h1>New page</h1><p></p>',
+                    run((root) =>
+                      insertHtml(
+                        root,
+                        '<div class="page-break" style="break-before:page;padding-top:20px"></div><h1>New page</h1><p></p>',
+                      ),
                     )
                   }
                 >
@@ -584,14 +760,19 @@ export default function Studio() {
               </Button>
               <Button
                 className="w-full"
-                onClick={() => insert('<blockquote>Callout text</blockquote>')}
+                onClick={() =>
+                  run((root) => insertHtml(root, '<blockquote>Callout text</blockquote>'))
+                }
               >
                 <Quote size={15} /> Callout
               </Button>
-              <Button className="w-full" onClick={() => insert('<p><strong>Caption</strong></p>')}>
+              <Button
+                className="w-full"
+                onClick={() => run((root) => insertHtml(root, '<p><strong>Caption</strong></p>'))}
+              >
                 Caption
               </Button>
-              <Button className="w-full" onClick={() => command('insertOrderedList')}>
+              <Button className="w-full" onClick={() => run((root) => toggleList(root, 'ol'))}>
                 Numbered list
               </Button>
             </div>
@@ -641,6 +822,10 @@ export default function Studio() {
                 spellCheck
                 onInput={scheduleSave}
                 onBlur={scheduleSave}
+                onPaste={(e) => {
+                  e.preventDefault();
+                  run((root) => insertText(root, e.clipboardData.getData('text/plain')));
+                }}
               />
             </article>
           </div>
@@ -713,9 +898,10 @@ export default function Studio() {
                 {colors.map((c) => (
                   <button
                     key={c}
+                    type="button"
                     title={c}
                     aria-label={`Text color ${c}`}
-                    onClick={() => command('foreColor', c)}
+                    onClick={() => run((root) => setInlineStyle(root, 'color', c))}
                     className="h-6 w-6 rounded-full border border-line"
                     style={{ background: c }}
                   />
@@ -724,7 +910,9 @@ export default function Studio() {
             </div>
             <div className="border-t border-line pt-4">
               <button
+                type="button"
                 className="flex w-full items-center justify-between text-sm font-semibold"
+                aria-expanded={panel === 'styles'}
                 onClick={() => setPanel(panel === 'styles' ? 'pages' : 'styles')}
               >
                 Style inspector <ChevronDown size={14} />
@@ -745,6 +933,7 @@ export default function Studio() {
                           setFont('Arial');
                           setFontSize('12');
                           setPageColor('#fffdf8');
+                          scheduleSave();
                         }}
                       >
                         Apply clean theme
@@ -760,6 +949,7 @@ export default function Studio() {
             </div>
             <div className="border-t border-line pt-4">
               <button
+                type="button"
                 className="flex w-full items-center justify-between text-sm font-semibold"
                 onClick={() => {
                   setPanel('styles');
@@ -785,8 +975,29 @@ export default function Studio() {
         className="hidden"
         aria-label="Import a PDF, DOCX, or image"
         onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void importFile(f);
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void importFile(file);
+        }}
+      />
+      <PromptDialog
+        open={linkOpen}
+        title="Insert hyperlink"
+        message="The link will be added to the selected text, or inserted at the caret."
+        label="Web address"
+        initialValue="https://"
+        confirmLabel="Insert link"
+        onCancel={() => setLinkOpen(false)}
+        onConfirm={(url) => {
+          setLinkOpen(false);
+          const safe = /^(https?:|mailto:|tel:)/i.test(url) ? url : `https://${url}`;
+          run((root) =>
+            toggleInline(root, 'a', {
+              href: safe,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            }),
+          );
         }}
       />
     </div>

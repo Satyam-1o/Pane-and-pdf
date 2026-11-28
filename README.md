@@ -10,7 +10,7 @@ Merge, split, annotate, reorganize, compress and convert PDFs without uploading 
 
 | Tool                | What it does                                                                                                                                                                                                                                         |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Document studio** | Create a local rich-text draft, format text, set page dimensions, import PDF/DOCX/images, and export basic text PDFs. Drafts autosave in this browser.                                                                                               |
+| **Document studio** | Create a local rich-text draft, format text with a modern Selection/Range editor, set page dimensions, import PDF/DOCX/images, and export PDFs with headings, inline emphasis, colours and PNG/JPG images. Drafts autosave in this browser.          |
 | **Library**         | Stores PDFs in your browser (IndexedDB). They are still there after a refresh. Shows storage use and lets you delete files or clear everything.                                                                                                      |
 | **Viewer**          | Scrollable preview with zoom. Pages render only when they come into view.                                                                                                                                                                            |
 | **Images to PDF**   | Combine JPG, PNG, WebP and other images into one PDF. Reorder them, and choose A4 or match-the-image page size.                                                                                                                                      |
@@ -90,7 +90,8 @@ src/
     pdf/        PDF.js loading/rendering, image helpers, typed worker client (engine.ts),
                 worker RPC protocol and pure annotation geometry (.ts)
   workers/      pdf.worker.ts: merge, split, organize, annotate, optimize
-  lib/          Formatting, page-range parsing, downloads (.ts)
+  lib/          Formatting, page-range parsing, downloads, typed editor commands,
+                HTML sanitiser and colour conversion (.ts)
 e2e/            Playwright browser smoke tests and axe scans
 ```
 
@@ -107,6 +108,7 @@ Layers depend only downward: pages → components and ui → hooks → services 
 | Home screen                         | `src/pages/Home.tsx`                                                                         |
 | App name, privacy text, limits      | `src/config/app.ts` (also the `<title>` in `index.html`)                                     |
 | One tool's screen                   | `src/pages/<Tool>.tsx`                                                                       |
+| Studio formatting behaviour         | `src/lib/editorCommands.ts` (typed Selection/Range commands, no `execCommand`)               |
 | Saving, loading, deleting documents | `src/services/storage/*`                                                                     |
 | PDF editing logic                   | `src/workers/pdf.worker.ts`, `src/services/pdf/engine.ts` and `src/services/pdf/protocol.ts` |
 
@@ -128,7 +130,7 @@ After deploying, open the browser's Network tab, use a few tools, and confirm on
 - **Compress, "Reduce quality" mode** turns pages into images, so text can no longer be selected or searched.
 - **Editing existing text** works by placing a patch over the original line and drawing the new text on top, using standard PDF fonts (Helvetica, Times, Courier). The look can differ slightly from the original font, only Latin characters are supported, and the original text stays in the file's data underneath, so it is not a way to redact sensitive information. Scanned pages, rotated pages and rotated text can't be detected.
 - **Changing page order** with Organize discards the editable annotations (the marks already saved in the PDF stay).
-- **Document Studio** currently exports text and basic headings. Imported PDF/DOCX formatting, tables, images, and hyperlinks are not fully preserved in PDF export. PDF text import extracts readable text but does not reconstruct the original layout; OCR is not included.
+- **Document Studio** exports headings, inline bold/italic, text colours, list markers and PNG/JPG images. Tables are flattened to text and hyperlinks are exported as text, not clickable annotations. Imported PDF/DOCX formatting is not fully preserved, and PDF text import extracts readable text but does not reconstruct the original layout; OCR is not included. Drafts are sanitised on load, paste and save, so pasted markup and scripts are discarded.
 - **Private browsing** may block or limit IndexedDB. The app shows a clear message when storage is unavailable.
 - OPFS is included as an optional helper for temporary files. It is not used during processing yet.
 
