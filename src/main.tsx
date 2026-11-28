@@ -1,0 +1,23 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import App from './App';
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import './styles/theme.css';
+import { revokeAll } from './services/storage/blobUrls';
+import { clearTemp } from './services/storage/opfs';
+
+void clearTemp(); // drop leftover temporary files from earlier sessions
+window.addEventListener('pagehide', revokeAll);
+const root = document.getElementById('root');
+if (!root) throw new Error('Missing #root element.');
+createRoot(root).render(
+  <StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </StrictMode>,
+);
