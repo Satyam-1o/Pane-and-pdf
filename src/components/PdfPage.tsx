@@ -26,8 +26,13 @@ export default function PdfPage({
 }: PdfPageProps) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const onRenderedRef = useRef(onRendered);
   const [visible, setVisible] = useState(eager);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+
+  useEffect(() => {
+    onRenderedRef.current = onRendered;
+  }, [onRendered]);
 
   useEffect(() => {
     let dead = false;
@@ -65,13 +70,12 @@ export default function PdfPage({
     const ac = new AbortController();
     renderPage(pdf, pageNumber, { scale, rotation, canvas: c ?? undefined, signal: ac.signal })
       .then((r) => {
-        if (r) onRendered?.(r);
+        if (r) onRenderedRef.current?.(r);
       })
       .catch(() => {
         // render was cancelled or failed; the next visibility change retries
       });
     return () => ac.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, size, pdf, pageNumber, scale, rotation]);
 
   return (
