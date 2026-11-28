@@ -60,7 +60,10 @@ npm run typecheck  # TypeScript, including the Web Worker's separate tsconfig
 npm run lint       # ESLint (React hooks + accessibility rules)
 npm test           # Vitest unit tests
 npm run format     # Prettier; use npm run format:check to verify without writing
+npm run verify:css # after build: fail if Tailwind utilities are missing from dist CSS
 ```
+
+CI also audits production dependencies for critical advisories; Dependabot checks npm and GitHub Actions weekly.
 
 Commit `package-lock.json` after your first install so every deploy uses the same versions.
 
