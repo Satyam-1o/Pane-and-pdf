@@ -59,37 +59,29 @@ test('images become a PDF saved to the library', async ({ page }) => {
   });
 });
 
-test('studio formats text, inserts a link, and restores the draft after reload', async ({
-  page,
-}) => {
-  await page.goto('/studio');
-  const editor = page.getByRole('textbox', { name: 'Document editor' });
-  await editor.click();
-  await editor.fill('Modern editor flow');
-  await page.keyboard.press('Control+A');
-  await page.getByRole('button', { name: 'Bold' }).click();
-  await expect(editor.locator('strong')).toContainText('Modern editor flow');
-
-  await page.keyboard.press('Control+A');
-  await page.getByRole('button', { name: 'Insert hyperlink' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Insert hyperlink' });
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel('Web address').fill('example.com');
-  await dialog.getByRole('button', { name: 'Insert link' }).click();
-  await expect(editor.locator('a[href="https://example.com"]')).toBeVisible();
-
+test('text to PDF exports a draft and restores it after reload', async ({ page }) => {
+  await page.goto('/write');
+  const body = '# My title\n\n## Section\n\nA paragraph.\n- one\n- two';
+  await page.getByRole('textbox', { name: 'Document text' }).fill(body);
   await expect(page.getByText('Saving…')).toBeVisible();
-  await expect(page.getByText('Saving…')).toBeHidden();
+  await expect(page.getByText('Draft saved on this device')).toBeVisible();
+  await page.getByRole('button', { name: 'Export PDF' }).click();
+  await expect(page.getByText('PDF created and saved to your Library')).toBeVisible({
+    timeout: 30_000,
+  });
   await page.reload();
-  await expect(page.getByRole('textbox', { name: 'Document editor' })).toContainText(
-    'Modern editor flow',
-  );
-  await expect(page.locator('a[href="https://example.com"]')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Document text' })).toHaveValue(body);
   await expectNoSeriousViolations(page);
 });
 
-test('library and studio have no serious accessibility issues', async ({ page }) => {
-  for (const path of ['/library', '/studio']) {
+test('the old studio link redirects to the writer', async ({ page }) => {
+  await page.goto('/studio');
+  await expect(page).toHaveURL(/\/write$/);
+  await expect(page.getByRole('heading', { name: 'Text to PDF' })).toBeVisible();
+});
+
+test('library and writer have no serious accessibility issues', async ({ page }) => {
+  for (const path of ['/library', '/write']) {
     await page.goto(path);
     await expectNoSeriousViolations(page);
   }

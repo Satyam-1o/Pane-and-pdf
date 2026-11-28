@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import AppLayout from './layout/AppLayout';
 import { Spinner } from './ui';
 
@@ -13,7 +13,7 @@ const MergeSplit = lazy(() => import('./pages/MergeSplit'));
 const Organize = lazy(() => import('./pages/Organize'));
 const Annotate = lazy(() => import('./pages/Annotate'));
 const Compress = lazy(() => import('./pages/Compress'));
-const Studio = lazy(() => import('./pages/Studio'));
+const Write = lazy(() => import('./pages/Write'));
 
 export default function App() {
   return (
@@ -35,7 +35,8 @@ export default function App() {
           <Route path="organize/:id?" element={<Organize />} />
           <Route path="annotate/:id?" element={<Annotate />} />
           <Route path="compress" element={<Compress />} />
-          <Route path="studio" element={<Studio />} />
+          <Route path="write" element={<Write />} />
+          <Route path="studio" element={<Navigate to="/write" replace />} />
           <Route path="*" element={<Home />} />
         </Route>
       </Routes>

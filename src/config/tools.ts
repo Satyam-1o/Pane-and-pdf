@@ -18,12 +18,12 @@ export interface ToolEntry {
   icon: LucideIcon;
 }
 
-// Single source for the Home tiles and the "Tools" menu. Routes live in src/App.jsx.
+// Single source for the Home tiles and the "Tools" menu. Routes live in src/App.tsx.
 export const TOOLS: ToolEntry[] = [
   {
-    to: '/studio',
-    title: 'Document studio',
-    desc: 'Create and format a document, then export it as PDF.',
+    to: '/write',
+    title: 'Text to PDF',
+    desc: 'Write plain text with simple headings, then export a PDF.',
     icon: FilePlus2,
   },
   {

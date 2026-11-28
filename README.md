@@ -8,17 +8,17 @@ Merge, split, annotate, reorganize, compress and convert PDFs without uploading 
 
 ## Features
 
-| Tool                | What it does                                                                                                                                                                                                                                         |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Document studio** | Create a local rich-text draft, format text with a modern Selection/Range editor, set page dimensions, import PDF/DOCX/images, and export PDFs with headings, inline emphasis, colours and PNG/JPG images. Drafts autosave in this browser.          |
-| **Library**         | Stores PDFs in your browser (IndexedDB). They are still there after a refresh. Shows storage use and lets you delete files or clear everything.                                                                                                      |
-| **Viewer**          | Scrollable preview with zoom. Pages render only when they come into view.                                                                                                                                                                            |
-| **Images to PDF**   | Combine JPG, PNG, WebP and other images into one PDF. Reorder them, and choose A4 or match-the-image page size.                                                                                                                                      |
-| **PDF to Images**   | Render every page to PNG or JPG at 96, 150 or 300 dpi. Multi-page results download as a ZIP.                                                                                                                                                         |
-| **Merge & Split**   | Merge in a chosen order. Split into single pages or by ranges such as `1-3, 5, 7-9`.                                                                                                                                                                 |
-| **Organize pages**  | Drag to reorder, rotate, delete and duplicate pages. Save as a copy or over the original.                                                                                                                                                            |
-| **Annotate**        | **Edit existing text:** click any line of text in the PDF to change, delete or restyle it (size, font family, color, bold, italic, alignment). Also add text, highlights, boxes and drawings. Undo/redo, and everything stays editable after saving. |
-| **Compress**        | Optimize the structure (lossless), or reduce quality by turning pages into compressed images.                                                                                                                                                        |
+| Tool               | What it does                                                                                                                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Text to PDF**    | Write plain text with `#` titles, `##` headings and `-` bullets, choose page size, margins and font size, and export a PDF. Drafts autosave in this browser.                                                                                         |
+| **Library**        | Stores PDFs in your browser (IndexedDB). They are still there after a refresh. Shows storage use and lets you delete files or clear everything.                                                                                                      |
+| **Viewer**         | Scrollable preview with zoom. Pages render only when they come into view.                                                                                                                                                                            |
+| **Images to PDF**  | Combine JPG, PNG, WebP and other images into one PDF. Reorder them, and choose A4 or match-the-image page size.                                                                                                                                      |
+| **PDF to Images**  | Render every page to PNG or JPG at 96, 150 or 300 dpi. Multi-page results download as a ZIP.                                                                                                                                                         |
+| **Merge & Split**  | Merge in a chosen order. Split into single pages or by ranges such as `1-3, 5, 7-9`.                                                                                                                                                                 |
+| **Organize pages** | Drag to reorder, rotate, delete and duplicate pages. Save as a copy or over the original.                                                                                                                                                            |
+| **Annotate**       | **Edit existing text:** click any line of text in the PDF to change, delete or restyle it (size, font family, color, bold, italic, alignment). Also add text, highlights, boxes and drawings. Undo/redo, and everything stays editable after saving. |
+| **Compress**       | Optimize the structure (lossless), or reduce quality by turning pages into compressed images.                                                                                                                                                        |
 
 Every result can be downloaded, and is also saved to the Library. Saving over an original keeps its last 5 versions in history.
 
@@ -80,7 +80,7 @@ src/
   layout/       Typed top bar, Tools menu, page frame, privacy footer (.tsx)
   components/   Typed shared pieces: PdfPage, DocPicker, DocThumb, ResultPanel (.tsx)
   pages/        One file per screen: Home, Library, Viewer, ImagesToPdf, PdfToImages,
-                MergeSplit, Organize, Annotate, Compress, Studio (.tsx)
+                MergeSplit, Organize, Annotate, Compress, Write (.tsx)
   hooks/        Typed useLibrary, usePdfDocument, useTask (.ts)
   types/        Shared annotation and image model types
   services/
@@ -90,8 +90,7 @@ src/
     pdf/        PDF.js loading/rendering, image helpers, typed worker client (engine.ts),
                 worker RPC protocol and pure annotation geometry (.ts)
   workers/      pdf.worker.ts: merge, split, organize, annotate, optimize
-  lib/          Formatting, page-range parsing, downloads, typed editor commands,
-                HTML sanitiser and colour conversion (.ts)
+  lib/          Formatting, page-range parsing, downloads, text-to-PDF parsing/wrapping (.ts)
 e2e/            Playwright browser smoke tests and axe scans
 ```
 
@@ -99,18 +98,18 @@ Layers depend only downward: pages → components and ui → hooks → services 
 
 ## Customizing
 
-| I want to change…                   | Edit                                                                                         |
-| ----------------------------------- | -------------------------------------------------------------------------------------------- |
-| Colors, radius, fonts, dark mode    | `src/styles/theme.css`                                                                       |
-| Buttons, cards, dropzone, alerts    | `src/ui/*`                                                                                   |
-| Top bar, Tools menu, footer         | `src/layout/*`                                                                               |
-| Home tiles and Tools menu entries   | `src/config/tools.ts` (add the route in `src/App.tsx`)                                       |
-| Home screen                         | `src/pages/Home.tsx`                                                                         |
-| App name, privacy text, limits      | `src/config/app.ts` (also the `<title>` in `index.html`)                                     |
-| One tool's screen                   | `src/pages/<Tool>.tsx`                                                                       |
-| Studio formatting behaviour         | `src/lib/editorCommands.ts` (typed Selection/Range commands, no `execCommand`)               |
-| Saving, loading, deleting documents | `src/services/storage/*`                                                                     |
-| PDF editing logic                   | `src/workers/pdf.worker.ts`, `src/services/pdf/engine.ts` and `src/services/pdf/protocol.ts` |
+| I want to change…                    | Edit                                                                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Colors, radius, fonts, dark mode     | `src/styles/theme.css`                                                                       |
+| Buttons, cards, dropzone, alerts     | `src/ui/*`                                                                                   |
+| Top bar, Tools menu, footer          | `src/layout/*`                                                                               |
+| Home tiles and Tools menu entries    | `src/config/tools.ts` (add the route in `src/App.tsx`)                                       |
+| Home screen                          | `src/pages/Home.tsx`                                                                         |
+| App name, privacy text, limits       | `src/config/app.ts` (also the `<title>` in `index.html`)                                     |
+| One tool's screen                    | `src/pages/<Tool>.tsx`                                                                       |
+| Text → PDF parsing and line wrapping | `src/lib/textPdf.ts`                                                                         |
+| Saving, loading, deleting documents  | `src/services/storage/*`                                                                     |
+| PDF editing logic                    | `src/workers/pdf.worker.ts`, `src/services/pdf/engine.ts` and `src/services/pdf/protocol.ts` |
 
 ## Deploy
 
@@ -130,7 +129,7 @@ After deploying, open the browser's Network tab, use a few tools, and confirm on
 - **Compress, "Reduce quality" mode** turns pages into images, so text can no longer be selected or searched.
 - **Editing existing text** works by placing a patch over the original line and drawing the new text on top, using standard PDF fonts (Helvetica, Times, Courier). The look can differ slightly from the original font, only Latin characters are supported, and the original text stays in the file's data underneath, so it is not a way to redact sensitive information. Scanned pages, rotated pages and rotated text can't be detected.
 - **Changing page order** with Organize discards the editable annotations (the marks already saved in the PDF stay).
-- **Document Studio** exports headings, inline bold/italic, text colours, list markers and PNG/JPG images. Tables are flattened to text and hyperlinks are exported as text, not clickable annotations. Imported PDF/DOCX formatting is not fully preserved, and PDF text import extracts readable text but does not reconstruct the original layout; OCR is not included. Drafts are sanitised on load, paste and save, so pasted markup and scripts are discarded.
+- **Text to PDF** is intentionally simple: plain text, `#`/`##` headings and `-` bullets using Helvetica. It does not support rich formatting, tables, images, hyperlinks or DOCX/PDF import. Use Annotate or the other tools for existing PDFs.
 - **Private browsing** may block or limit IndexedDB. The app shows a clear message when storage is unavailable.
 - OPFS is included as an optional helper for temporary files. It is not used during processing yet.
 
