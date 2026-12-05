@@ -48,6 +48,16 @@ Use `npm run format` to fix formatting. Before the first browser test run: `npx 
 
 The app is a static site. Vercel and Cloudflare Pages configs add SPA routing and security headers.
 
+### Custom domain
+
+1. Deploy the project to Vercel.
+2. In Vercel, open **Project → Settings → Domains** and add `pdflab.satyyam.me`.
+3. At Namecheap, open **Domain List → satyyam.me → Advanced DNS** and add a CNAME record:
+   - Host: `pdflab`
+   - Value: the target Vercel shows, usually `cname.vercel-dns.com.`
+   - TTL: Automatic
+4. Wait for Vercel to verify the domain and issue the TLS certificate.
+
 ## Limitations
 
 - Storage is per browser — clearing site data removes your files.
