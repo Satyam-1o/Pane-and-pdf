@@ -41,6 +41,7 @@ export default function PdfToWord() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader
+        eyebrow="PDFLab / Convert"
         title="PDF to Word"
         description="Extract text into an editable .docx file. Everything happens on this device."
       />

@@ -17,19 +17,19 @@ export interface AlertProps {
 }
 
 const TONES: Record<AlertTone, string> = {
-  danger: 'border-danger/40 bg-danger/10 text-danger',
-  ok: 'border-ok/40 bg-ok/10 text-ok',
-  info: 'border-line bg-surface-2 text-fg',
+  danger: 'border-danger/50 border-l-2 border-l-danger bg-danger/5 text-danger',
+  ok: 'border-ok/40 border-l-2 border-l-ok bg-ok/5 text-ok',
+  info: 'border-line border-l-2 border-l-muted bg-surface-2 text-fg',
 };
 
 export function Alert({ tone = 'danger', children }: AlertProps) {
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
-      className={`flex gap-2 rounded-ui border px-3 py-2 text-sm ${TONES[tone]}`}
+      className={`flex gap-2 border px-3.5 py-3 text-sm ${TONES[tone]}`}
     >
       {tone === 'danger' && <AlertTriangle size={16} className="mt-0.5 shrink-0" />}
-      <div>{children}</div>
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }
@@ -44,12 +44,13 @@ export function ProgressBar({ value = 0, label }: ProgressBarProps) {
   return (
     <div>
       {label && (
-        <div className="mb-1 text-sm text-muted">
-          {label} — {pct}%
+        <div className="mb-2 flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          <span>{label}</span>
+          <span>{pct}%</span>
         </div>
       )}
       <div
-        className="h-2 overflow-hidden rounded-full bg-surface-2"
+        className="h-1.5 overflow-hidden bg-surface-2"
         role="progressbar"
         aria-label={typeof label === 'string' ? label : 'Progress'}
         aria-valuenow={pct}
@@ -69,9 +70,9 @@ export interface EmptyStateProps {
 
 export function EmptyState({ title, children }: EmptyStateProps) {
   return (
-    <div className="rounded-ui border border-dashed border-line p-8 text-center">
-      <p className="font-medium">{title}</p>
-      {children && <p className="mt-1 text-sm text-muted">{children}</p>}
+    <div className="border border-dashed border-line p-8 text-center">
+      <p className="font-display text-xl font-semibold uppercase tracking-tight">{title}</p>
+      {children && <p className="mt-2 text-sm text-muted">{children}</p>}
     </div>
   );
 }

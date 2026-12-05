@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Card, PageHeader, Spinner } from '../ui';
+import { Alert, Button, PageHeader, Spinner } from '../ui';
 import PdfPage from '../components/PdfPage';
 import ResultPanel from '../components/ResultPanel';
 import { useLibrary } from '../hooks/useLibrary';
@@ -25,7 +25,8 @@ interface Result {
   id: string;
 }
 
-const KEY = 'pane-text-to-pdf-v1';
+const KEY = 'pdflab-text-to-pdf-v1';
+const LEGACY_KEY = 'pane-text-to-pdf-v1';
 const DEFAULT: Draft = {
   name: 'Untitled document',
   text: '',
@@ -35,10 +36,13 @@ const DEFAULT: Draft = {
   fontSize: 12,
 };
 
+const FIELD =
+  'mt-1.5 block w-full border border-line bg-surface px-3 py-2 font-sans text-sm normal-case tracking-normal text-fg';
+
 export default function Write() {
   const [draft, setDraft] = useState<Draft>(() => {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY);
       return raw ? { ...DEFAULT, ...(JSON.parse(raw) as Partial<Draft>) } : DEFAULT;
     } catch {
       return DEFAULT;
@@ -145,115 +149,133 @@ export default function Write() {
     });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="mx-auto max-w-[1500px]">
       <PageHeader
+        eyebrow="PDFLab / Write"
         title="Text to PDF"
         description="Write plain text with simple headings and bullets, see the PDF as you type, then export it. Everything happens in this browser."
       />
-      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
-        <Card className="min-w-0 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label htmlFor="write-name" className="space-y-1 text-sm">
-              Document name
-              <input
-                id="write-name"
-                aria-label="Document name"
-                value={draft.name}
-                onChange={(e) => update('name', e.target.value)}
-                className="w-full rounded-ui border border-line bg-surface px-3 py-2"
-              />
-            </label>
-            <label htmlFor="write-size" className="space-y-1 text-sm">
-              Paper size
-              <select
-                id="write-size"
-                aria-label="Paper size"
-                value={draft.size}
-                onChange={(e) => update('size', e.target.value as PageSize)}
-                className="w-full rounded-ui border border-line bg-surface px-3 py-2"
-              >
-                {Object.keys(PAGE_SIZES).map((size) => (
-                  <option key={size}>{size}</option>
-                ))}
-              </select>
-            </label>
-            <label htmlFor="write-orientation" className="space-y-1 text-sm">
-              Orientation
-              <select
-                id="write-orientation"
-                aria-label="Orientation"
-                value={draft.orientation}
-                onChange={(e) => update('orientation', e.target.value as Orientation)}
-                className="w-full rounded-ui border border-line bg-surface px-3 py-2"
-              >
-                <option value="portrait">Portrait</option>
-                <option value="landscape">Landscape</option>
-              </select>
-            </label>
-            <label htmlFor="write-font" className="space-y-1 text-sm">
-              Font size <span className="text-muted">{draft.fontSize} pt</span>
-              <input
-                id="write-font"
-                aria-label="Font size"
-                type="range"
-                min="9"
-                max="24"
-                value={draft.fontSize}
-                onChange={(e) => update('fontSize', Number(e.target.value))}
-                className="block w-full"
-              />
-            </label>
-            <label htmlFor="write-margin" className="space-y-1 text-sm sm:col-span-2">
-              Margin <span className="text-muted">{Math.round((draft.margin / 72) * 25.4)} mm</span>
-              <input
-                id="write-margin"
-                aria-label="Margin"
-                type="range"
-                min="24"
-                max="96"
-                value={draft.margin}
-                onChange={(e) => update('margin', Number(e.target.value))}
-                className="block w-full"
-              />
-            </label>
-          </div>
-          <label htmlFor="write-text" className="block space-y-1 text-sm">
-            Your text
-            <textarea
-              id="write-text"
-              aria-label="Document text"
-              rows={16}
-              value={draft.text}
-              onChange={(e) => update('text', e.target.value)}
-              placeholder={
-                '# Title\n\n## Heading\n\nWrite a paragraph here.\n- A bullet\n- Another bullet'
-              }
-              className="w-full rounded-ui border border-line bg-surface px-3 py-2 font-mono text-sm"
-            />
-          </label>
-          <p className="text-xs text-muted">
-            Use <code># </code> for a title, <code>## </code> for a heading and <code>- </code> for
-            bullets. Other lines are plain paragraphs. Text wraps automatically across pages.
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              variant="primary"
-              disabled={busy || !draft.text.trim()}
-              onClick={() => void exportPdf()}
-            >
-              {busy && <Spinner />} Export PDF
-            </Button>
-            <span className="text-xs text-muted">
+      <div className="grid border border-line lg:grid-cols-[0.95fr_1.05fr]">
+        <section className="border-b border-line lg:border-b-0 lg:border-r">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <p className="eyebrow">01 / Compose</p>
+            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
               {status === 'saving' ? 'Saving…' : 'Draft saved on this device'}
             </span>
           </div>
-          {error && <Alert>{error}</Alert>}
-        </Card>
+          <div className="space-y-5 p-4 md:p-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label htmlFor="write-name" className="eyebrow">
+                Document name
+                <input
+                  id="write-name"
+                  aria-label="Document name"
+                  value={draft.name}
+                  onChange={(e) => update('name', e.target.value)}
+                  className={FIELD}
+                />
+              </label>
+              <label htmlFor="write-size" className="eyebrow">
+                Paper size
+                <select
+                  id="write-size"
+                  aria-label="Paper size"
+                  value={draft.size}
+                  onChange={(e) => update('size', e.target.value as PageSize)}
+                  className={FIELD}
+                >
+                  {Object.keys(PAGE_SIZES).map((size) => (
+                    <option key={size}>{size}</option>
+                  ))}
+                </select>
+              </label>
+              <label htmlFor="write-orientation" className="eyebrow">
+                Orientation
+                <select
+                  id="write-orientation"
+                  aria-label="Orientation"
+                  value={draft.orientation}
+                  onChange={(e) => update('orientation', e.target.value as Orientation)}
+                  className={FIELD}
+                >
+                  <option value="portrait">Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+              </label>
+              <label htmlFor="write-font" className="eyebrow">
+                Font size{' '}
+                <span className="normal-case tracking-normal text-muted">{draft.fontSize} pt</span>
+                <input
+                  id="write-font"
+                  aria-label="Font size"
+                  type="range"
+                  min="9"
+                  max="24"
+                  value={draft.fontSize}
+                  onChange={(e) => update('fontSize', Number(e.target.value))}
+                  className="mt-3 block w-full"
+                />
+              </label>
+              <label htmlFor="write-margin" className="eyebrow sm:col-span-2">
+                Margin{' '}
+                <span className="normal-case tracking-normal text-muted">
+                  {Math.round((draft.margin / 72) * 25.4)} mm
+                </span>
+                <input
+                  id="write-margin"
+                  aria-label="Margin"
+                  type="range"
+                  min="24"
+                  max="96"
+                  value={draft.margin}
+                  onChange={(e) => update('margin', Number(e.target.value))}
+                  className="mt-3 block w-full"
+                />
+              </label>
+            </div>
+            <label htmlFor="write-text" className="block eyebrow">
+              Your text
+              <textarea
+                id="write-text"
+                aria-label="Document text"
+                rows={16}
+                value={draft.text}
+                onChange={(e) => update('text', e.target.value)}
+                placeholder={
+                  '# Title\n\n## Heading\n\nWrite a paragraph here.\n- A bullet\n- Another bullet'
+                }
+                className={`${FIELD} font-mono text-sm normal-case tracking-normal`}
+              />
+            </label>
+            <p className="text-xs leading-relaxed text-muted">
+              Use <code className="text-fg"># </code> for a title,{' '}
+              <code className="text-fg">## </code>
+              for a heading and <code className="text-fg">- </code> for bullets. Other lines are
+              plain paragraphs. Text wraps automatically across pages.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+              <Button
+                variant="primary"
+                disabled={busy || !draft.text.trim()}
+                onClick={() => void exportPdf()}
+              >
+                {busy && <Spinner />} Export PDF
+              </Button>
+              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
+                Local export / PDF
+              </span>
+            </div>
+            {error && <Alert>{error}</Alert>}
+          </div>
+        </section>
 
-        <Card className="min-w-0 space-y-3 lg:sticky lg:top-4 lg:self-start">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-semibold">Live PDF preview</h2>
-            <span aria-live="polite" className="text-xs text-muted">
+        <section className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <p className="eyebrow">02 / Live proof</p>
+            <span
+              aria-live="polite"
+              className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted"
+            >
               {previewUpdating
                 ? 'Updating…'
                 : pdf
@@ -261,35 +283,47 @@ export default function Write() {
                   : 'No preview'}
             </span>
           </div>
-          <div
-            ref={previewBox}
-            role="region"
-            aria-label="PDF preview"
-            // Scrollable regions must be keyboard-focusable (axe rule scrollable-region-focusable).
-            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-            tabIndex={0}
-            className="max-h-[70vh] overflow-auto rounded-ui border border-line bg-surface-2 p-3"
-          >
-            {previewMessage && <Alert>{previewMessage}</Alert>}
-            {!pdf && !previewMessage && (
-              <div className="flex h-64 items-center justify-center text-sm text-muted">
-                {previewUpdating ? 'Preparing preview…' : 'Your preview will appear here.'}
-              </div>
-            )}
-            {pdf && (
-              <div className="mx-auto flex w-fit flex-col items-center gap-4">
-                {pages.map((pageNumber) => (
-                  <PdfPage key={pageNumber} pdf={pdf} pageNumber={pageNumber} scale={scale} eager />
-                ))}
-              </div>
-            )}
+          <div className="p-3 md:p-4">
+            <div
+              ref={previewBox}
+              role="region"
+              aria-label="PDF preview"
+              // Scrollable regions must be keyboard-focusable (axe rule scrollable-region-focusable).
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+              tabIndex={0}
+              className="max-h-[78vh] overflow-auto border border-line bg-[#050505] p-3"
+            >
+              {previewMessage && <Alert>{previewMessage}</Alert>}
+              {!pdf && !previewMessage && (
+                <div className="flex h-64 items-center justify-center font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                  {previewUpdating ? 'Preparing preview…' : 'Your preview will appear here.'}
+                </div>
+              )}
+              {pdf && (
+                <div className="mx-auto flex w-fit flex-col items-center gap-5">
+                  {pages.map((pageNumber) => (
+                    <PdfPage
+                      key={pageNumber}
+                      pdf={pdf}
+                      pageNumber={pageNumber}
+                      scale={scale}
+                      eager
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+            <p className="mt-3 font-mono text-[9px] uppercase leading-relaxed tracking-[0.14em] text-muted">
+              This is the actual generated PDF, rendered as you type — not a rough mock-up.
+            </p>
           </div>
-          <p className="text-xs text-muted">
-            This is the actual generated PDF, rendered as you type — not a rough mock-up.
-          </p>
-        </Card>
+        </section>
       </div>
-      {result && <ResultPanel title="PDF created and saved to your Library" items={[result]} />}
+      {result && (
+        <div className="mt-5">
+          <ResultPanel title="PDF created and saved to your Library" items={[result]} />
+        </div>
+      )}
     </div>
   );
 }

@@ -19,7 +19,7 @@ interface TabProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const Tab = ({ on, children, ...p }: TabProps) => (
   <button
     type="button"
-    className={`rounded-ui px-4 py-2 text-sm font-medium ${on ? 'bg-brand text-brand-fg' : 'bg-surface-2'}`}
+    className={`border px-4 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors ${on ? 'border-brand bg-brand text-brand-fg' : 'border-line bg-transparent text-muted hover:border-muted hover:text-fg'}`}
     {...p}
   >
     {children}
@@ -89,6 +89,7 @@ export default function MergeSplit() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader
+        eyebrow="PDFLab / Organize"
         title="Merge & Split"
         description="Results are saved to your Library and offered for download."
       />

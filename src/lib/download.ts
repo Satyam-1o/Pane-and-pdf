@@ -13,7 +13,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
 
 export async function downloadZip(
   files: Array<{ name: string; blob: Blob }>,
-  zipName = 'pane-and-pdf.zip',
+  zipName = 'pdflab.zip',
   onProgress?: (fraction: number) => void,
 ): Promise<void> {
   const { default: JSZip } = await import('jszip');

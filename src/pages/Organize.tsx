@@ -96,6 +96,7 @@ function Editor({ id }: { id: string }) {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <PageHeader
+        eyebrow="PDFLab / Organize"
         title={`Organize: ${meta?.name || ''}`}
         description="Drag thumbnails to reorder. Saving over the original keeps the previous version in history."
         actions={
@@ -129,9 +130,9 @@ function Editor({ id }: { id: string }) {
               onDragStart={() => setDrag(i)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => drop(i)}
-              className={`rounded-ui border border-line bg-surface p-2 ${drag === i ? 'opacity-40' : ''}`}
+              className={`border border-line bg-surface p-2 transition-opacity ${drag === i ? 'opacity-40' : ''}`}
             >
-              <div className="flex h-44 items-center justify-center overflow-hidden bg-surface-2">
+              <div className="flex h-44 items-center justify-center overflow-hidden border border-line bg-[#050505] p-2">
                 <PdfPage pdf={pdf} pageNumber={pg.index + 1} scale={0.3} rotation={pg.rotate} />
               </div>
               <div className="mt-2 flex items-center justify-between">

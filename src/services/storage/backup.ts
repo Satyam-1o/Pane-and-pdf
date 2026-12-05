@@ -11,6 +11,8 @@ import {
   restoreDocument,
 } from './storageService';
 
+// Stored-data compatibility: keep the original format ID so backups made before
+// the PDFLab rebrand still import.
 export const BACKUP_FORMAT = 'pane-and-pdf-backup';
 export const BACKUP_VERSION = 1;
 
@@ -104,7 +106,7 @@ const readBlob = async (
 export async function importBackup(source: Blob): Promise<ImportSummary> {
   const zip = await JSZip.loadAsync(source);
   const manifestFile = zip.file('manifest.json');
-  if (!manifestFile) throw new Error('This file is not a Pāne&PDF backup.');
+  if (!manifestFile) throw new Error('This file is not a PDFLab backup.');
   let manifest: Manifest;
   try {
     manifest = JSON.parse(await manifestFile.async('string')) as Manifest;

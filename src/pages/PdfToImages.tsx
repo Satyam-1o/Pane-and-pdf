@@ -55,6 +55,7 @@ export default function PdfToImages() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <PageHeader
+        eyebrow="PDFLab / Export"
         title="PDF to Images"
         description="Render every page to PNG or JPG. Multi-page results download as a ZIP."
       />

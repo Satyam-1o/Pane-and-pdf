@@ -65,7 +65,7 @@ export default function ConfirmDialog({
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onMouseDown={backdrop}
     >
       <div
@@ -73,15 +73,16 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-message`}
-        className="w-full max-w-md rounded-ui border border-line bg-surface p-5 shadow-xl"
+        className="w-full max-w-md border border-line bg-bg p-5 shadow-2xl md:p-6"
       >
-        <h2 id={`${id}-title`} className="font-display text-lg font-bold">
+        <p className="eyebrow mb-3">PDFLab / Confirm</p>
+        <h2 id={`${id}-title`} className="font-display text-2xl font-bold uppercase tracking-tight">
           {title}
         </h2>
-        <p id={`${id}-message`} className="mt-2 text-sm text-muted">
+        <p id={`${id}-message`} className="mt-3 text-sm leading-relaxed text-muted">
           {message}
         </p>
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-6 flex justify-end gap-2">
           <Button ref={cancelRef} disabled={busy} onClick={onCancel}>
             {cancelLabel}
           </Button>

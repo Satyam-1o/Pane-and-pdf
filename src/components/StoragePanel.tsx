@@ -32,7 +32,7 @@ export default function StoragePanel({ refreshKey, onCleared }: StoragePanelProp
     setNotice(null);
     try {
       const blob = await exportBackup();
-      downloadBlob(blob, `pane-and-pdf-backup-${new Date().toISOString().slice(0, 10)}.zip`);
+      downloadBlob(blob, `pdflab-backup-${new Date().toISOString().slice(0, 10)}.zip`);
       setNotice('Backup downloaded.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -64,18 +64,23 @@ export default function StoragePanel({ refreshKey, onCleared }: StoragePanelProp
   if (!usage) return null;
   const pct = usage.quota ? (usage.usage / usage.quota) * 100 : 0;
   return (
-    <Card className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-medium">Browser storage</h2>
-        <span className="text-sm text-muted">
+    <Card className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+        <div>
+          <p className="eyebrow mb-2">On this device</p>
+          <h2 className="font-display text-2xl font-semibold uppercase tracking-tight">
+            Browser storage
+          </h2>
+        </div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
           {formatBytes(usage.usage)}
-          {usage.quota ? ` of ${formatBytes(usage.quota)}` : ''}
+          {usage.quota ? ` / ${formatBytes(usage.quota)}` : ''}
         </span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+      <div className="h-1.5 overflow-hidden bg-surface-2">
         <div className="h-full bg-brand" style={{ width: `${Math.min(100, pct)}%` }} />
       </div>
-      <p className="text-sm text-muted">
+      <p className="text-sm leading-relaxed text-muted">
         Files stay on this device. Browsers may clear site data when disk space is low
         {usage.persisted ? ' — this site is marked persistent.' : '.'}
       </p>

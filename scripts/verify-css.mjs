@@ -11,7 +11,7 @@ if (!file) {
 }
 
 const css = readFileSync(join(assetsDir, file), 'utf8');
-const required = ['.mx-auto', '.space-y-6', '.rounded-ui'];
+const required = ['.mx-auto', '.grid', '.font-mono', '.border-line'];
 const missing = required.filter((utility) => !css.includes(utility));
 if (missing.length) {
   console.error(`Tailwind utilities missing from built CSS: ${missing.join(', ')}`);

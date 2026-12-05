@@ -627,22 +627,24 @@ function Editor({ id }: { id: string }) {
       width: Math.max(80, isEdit ? it.w * W : 0, it.text.length * fs * 0.6 + 16),
     };
   };
-  const fieldCls =
-    'mt-1.5 block rounded-ui border border-line bg-surface px-2.5 py-2 text-sm font-normal';
+  const fieldCls = 'mt-1.5 block border border-line bg-surface px-2.5 py-2 text-sm font-normal';
 
   const err = storeErr || pdfErr;
   return (
-    <div className="mx-auto max-w-[1400px] space-y-4">
-      <div className="flex flex-wrap items-center gap-3 rounded-ui border border-line bg-surface px-4 py-3">
+    <div className="mx-auto max-w-[1500px] space-y-4">
+      <div className="flex flex-wrap items-center gap-3 border border-line bg-surface px-4 py-3">
         <Link to="/library" aria-label="Back to library">
           <Button size="icon">
             <ArrowLeft size={16} />
           </Button>
         </Link>
-        <div className="min-w-0 truncate font-semibold" title={meta?.name}>
-          {meta?.name || 'Annotate'}
+        <div className="min-w-0">
+          <p className="eyebrow">PDFLab / Annotate</p>
+          <div className="truncate font-display text-lg font-semibold" title={meta?.name}>
+            {meta?.name || 'Annotate'}
+          </div>
         </div>
-        <span className="rounded-full bg-brand/10 px-2.5 py-1 text-xs text-brand">
+        <span className="border border-line px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-brand">
           Saved on this device
         </span>
         <span className="flex-1" />
@@ -669,7 +671,7 @@ function Editor({ id }: { id: string }) {
         </Alert>
       )}
       {pdf && (
-        <div className="grid overflow-hidden rounded-ui border border-line bg-surface-2 lg:grid-cols-[68px_132px_minmax(0,1fr)_300px]">
+        <div className="grid overflow-hidden border border-line bg-surface-2 lg:grid-cols-[68px_132px_minmax(0,1fr)_300px]">
           <nav
             aria-label="Tools"
             className="flex gap-2 border-b border-line bg-surface p-2 lg:flex-col lg:items-center lg:border-b-0 lg:border-r"
@@ -682,7 +684,7 @@ function Editor({ id }: { id: string }) {
                 aria-label={label}
                 aria-pressed={tool === k}
                 onClick={() => setTool(k)}
-                className={`flex h-11 w-11 items-center justify-center rounded-ui ${tool === k ? 'bg-brand text-brand-fg' : 'text-fg hover:bg-surface-2'}`}
+                className={`flex h-11 w-11 items-center justify-center border ${tool === k ? 'border-brand bg-brand text-brand-fg' : 'border-transparent text-fg hover:border-line hover:bg-surface-2'}`}
               >
                 <Icon size={20} />
               </button>
@@ -701,7 +703,7 @@ function Editor({ id }: { id: string }) {
                 className="flex flex-col items-center gap-1"
               >
                 <div
-                  className={`overflow-hidden rounded border-2 ${i === page ? 'border-brand' : 'border-line'}`}
+                  className={`overflow-hidden border-2 ${i === page ? 'border-brand' : 'border-line'}`}
                 >
                   <PdfPage pdf={pdf} pageNumber={i + 1} scale={0.15} />
                 </div>
@@ -812,7 +814,7 @@ function Editor({ id }: { id: string }) {
               {selectedRun ? 'Selected PDF text' : selected ? ITEM_LABELS[selected.type] : 'Color'}
             </h2>
             {selectedRun && (
-              <div className="space-y-3 rounded-ui border border-line bg-surface-2 p-3">
+              <div className="space-y-3 border border-line bg-surface-2 p-3">
                 <p className="break-words text-sm text-fg">“{selectedRun.str}”</p>
                 <p className="text-xs text-muted">
                   Original appearance is unchanged. Choose Edit text to create an overlay and adjust

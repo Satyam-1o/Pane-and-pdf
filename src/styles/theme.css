@@ -2,32 +2,103 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ===== DESIGN TOKENS: change the whole look from this block only ===== */
+/* ===== PDFLAB DESIGN TOKENS: change the whole look from this block only ===== */
 :root {
-  --c-bg: 238 241 244;
-  --c-surface: 255 255 255;
-  --c-surface-2: 227 232 237;
-  --c-line: 213 220 227;
-  --c-fg: 18 32 43;
-  --c-muted: 74 90 104;
-  --c-brand: 14 107 92;
-  --c-brand-fg: 255 255 255;
-  --c-danger: 190 40 40;
-  --c-ok: 22 130 90;
-  --c-side: 18 32 43;
-  --c-side-fg: 220 226 234;
-  --radius: 8px;
+  color-scheme: dark;
+  --c-bg: 8 8 8;
+  --c-surface: 15 15 15;
+  --c-surface-2: 25 25 24;
+  --c-line: 51 51 48;
+  --c-fg: 245 244 238;
+  --c-muted: 158 158 148;
+  --c-brand: 211 255 63;
+  --c-brand-fg: 8 8 8;
+  --c-danger: 255 102 96;
+  --c-ok: 125 255 169;
+  --c-side: 10 10 10;
+  --c-side-fg: 245 244 238;
+  --c-accent-1: 95 145 255;
+  --c-accent-2: 255 105 61;
+  --c-accent-3: 173 123 255;
+  --c-accent-4: 255 213 0;
+  --c-accent-5: 255 94 157;
+  --c-accent-6: 190 255 52;
+  --c-accent-7: 0 218 255;
+  --radius: 2px;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Bricolage Grotesque Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --c-bg: 12 16 22; --c-surface: 22 29 38; --c-surface-2: 32 41 53; --c-line: 48 60 76;
-    --c-fg: 232 237 243; --c-muted: 148 160 176; --c-brand: 52 190 160; --c-brand-fg: 6 20 17;
+
+html {
+  background: rgb(var(--c-bg));
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply min-h-screen bg-bg text-fg font-sans antialiased;
+}
+
+::selection {
+  background: rgb(var(--c-brand));
+  color: rgb(var(--c-brand-fg));
+}
+
+@layer base {
+  input:not([type='range']):not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    @apply border border-line bg-surface text-fg;
+    border-radius: var(--radius);
+  }
+
+  input:not([type='range']):not([type='checkbox']):not([type='radio']):focus,
+  select:focus,
+  textarea:focus {
+    @apply border-brand outline-none;
+    box-shadow: 0 0 0 1px rgb(var(--c-brand));
+  }
+
+  input[type='range'] {
+    accent-color: rgb(var(--c-brand));
+  }
+
+  ::placeholder {
+    color: rgb(var(--c-muted) / 0.7);
+  }
+
+  * {
+    scrollbar-color: rgb(var(--c-line)) rgb(var(--c-bg));
   }
 }
-body { @apply bg-bg text-fg font-sans antialiased; }
-:focus-visible { outline: 2px solid rgb(var(--c-brand)); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
+@layer components {
+  .eyebrow {
+    @apply font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-muted;
+  }
 
+  .nav-link {
+    @apply font-mono text-[11px] uppercase tracking-[0.16em] text-muted transition-colors hover:text-fg;
+  }
+
+  .panel-grid {
+    @apply border border-line bg-surface;
+  }
+
+  .display-tight {
+    @apply font-display font-bold uppercase leading-[0.86] tracking-[-0.055em];
+  }
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--c-brand));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

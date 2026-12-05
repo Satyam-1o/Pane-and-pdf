@@ -81,7 +81,7 @@ export default function PdfPage({
   return (
     <div
       ref={box}
-      className={`relative bg-white shadow-sm ${className}`}
+      className={`relative bg-white shadow-[0_24px_80px_rgba(0,0,0,0.55)] ${className}`}
       style={size ? { width: size.w, height: size.h } : { width: 200 * scale, height: 280 * scale }}
     >
       <canvas ref={canvas} className="block" aria-label={`Page ${pageNumber}`} />

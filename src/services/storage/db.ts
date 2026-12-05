@@ -14,6 +14,8 @@ export class StorageError extends Error {
   }
 }
 
+// Stored-data compatibility: keep the original IndexedDB name so existing
+// local libraries survive the PDFLab rebrand.
 const DB_NAME = 'pane-and-pdf';
 const DB_VERSION = 1;
 

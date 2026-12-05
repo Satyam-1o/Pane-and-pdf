@@ -14,9 +14,9 @@ export default function PickDocument({ title, description, toolPath }: PickDocum
   const { docs, refresh } = useLibrary();
   const nav = useNavigate();
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <PageHeader title={title} description={description} />
-      <Card>
+    <div className="mx-auto max-w-3xl">
+      <PageHeader eyebrow="PDFLab / Workspace" title={title} description={description} />
+      <Card className="p-5">
         <DocPicker
           docs={docs}
           value=""

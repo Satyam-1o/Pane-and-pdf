@@ -34,14 +34,14 @@ export default function DocPicker({
   };
   return (
     <div className="space-y-2">
-      <span className="block text-sm font-medium">{label}</span>
-      <div className="flex gap-2">
+      <span className="eyebrow block">{label}</span>
+      <div className="flex flex-wrap gap-2">
         <select
           id={selectId}
           aria-label={typeof label === 'string' ? label : 'Document'}
           value={value || ''}
           onChange={(e) => onChange(e.target.value)}
-          className="min-w-0 flex-1 rounded-ui border border-line bg-surface px-3 py-2 text-sm"
+          className="min-w-0 flex-1 border border-line bg-surface px-3 py-2 text-sm"
         >
           <option value="">Select a PDF…</option>
           {docs.map((d) => (

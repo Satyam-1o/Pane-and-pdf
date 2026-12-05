@@ -14,6 +14,7 @@ export default function Viewer() {
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader
+        eyebrow="PDFLab / Viewer"
         title={meta?.name || 'Viewer'}
         actions={
           <>

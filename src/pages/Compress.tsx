@@ -73,6 +73,7 @@ export default function Compress() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <PageHeader
+        eyebrow="PDFLab / Optimize"
         title="Compress"
         description="Make a smaller copy. Your original stays in the Library."
       />

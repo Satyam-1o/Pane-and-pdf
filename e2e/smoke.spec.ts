@@ -45,7 +45,7 @@ async function expectNoSeriousViolations(page: Page) {
 
 test('home loads and is accessible', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Work on your PDFs');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('PDF work.');
   await expectNoSeriousViolations(page);
 });
 
@@ -147,7 +147,7 @@ test('the app works offline after the first visit', async ({ page, context }) =>
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Work on your PDFs');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('PDF work.');
 
   await page.goto('/write');
   await page.getByRole('textbox', { name: 'Document text' }).fill('# Offline draft');

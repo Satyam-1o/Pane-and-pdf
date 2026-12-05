@@ -1,6 +1,6 @@
-# Pāne&PDF
+# PDFLab
 
-Private PDF tools that run entirely in your browser. No uploads, no backend — your files stay on your device.
+A local-first PDF workbench that runs entirely in your browser. No uploads, no backend — your files stay on your device.
 
 ## Features
 
@@ -10,6 +10,7 @@ Private PDF tools that run entirely in your browser. No uploads, no backend — 
 - Compress PDFs, and convert PDFs ↔ images
 - Browse a local Library with version history, annotations and ZIP backup
 - Install as a PWA and keep using it offline after the first visit
+- Dark, editorial interface inspired by modern creative-tool lineups
 
 Results can be downloaded; PDF results are also saved to the Library.
 
@@ -37,6 +38,7 @@ npm run format:check
 npm test
 npm run test:e2e
 npm run verify:css
+npm run verify:pwa
 npm audit --omit=dev --audit-level=critical
 ```
 

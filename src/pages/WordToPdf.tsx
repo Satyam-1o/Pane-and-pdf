@@ -39,6 +39,7 @@ export default function WordToPdf() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader
+        eyebrow="PDFLab / Convert"
         title="Word to PDF"
         description="Turn a .docx file into a PDF in your browser. The file is never uploaded."
       />

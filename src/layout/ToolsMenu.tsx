@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutGrid } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { TOOLS } from '../config/tools';
-import { Button } from '../ui';
 
-export default function ToolsMenu() {
+export interface ToolsMenuProps {
+  compact?: boolean;
+}
+
+export default function ToolsMenu({ compact = false }: ToolsMenuProps) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const ref = useRef<HTMLDivElement>(null);
@@ -25,25 +28,41 @@ export default function ToolsMenu() {
     };
   }, [open]);
   return (
-    <div ref={ref} className="relative">
-      <Button aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
-        <LayoutGrid size={16} /> Tools
-      </Button>
+    <div ref={ref} className="relative flex items-stretch">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen((o) => !o)}
+        className={`nav-link flex h-full items-center gap-1.5 border-l border-line px-3 hover:text-fg md:px-5 ${open ? 'text-fg' : ''}`}
+      >
+        {compact ? 'Menu' : 'Tools'}
+        <ChevronDown size={12} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
       {open && (
         <nav
           aria-label="Tools"
-          className="absolute right-0 z-30 mt-2 w-72 rounded-ui border border-line bg-surface p-1 shadow-lg"
+          className="absolute right-0 top-full z-40 mt-0 w-[min(22rem,calc(100vw-2rem))] border border-line bg-bg shadow-2xl"
         >
-          {TOOLS.map(({ to, title, icon: Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              className="flex items-center gap-3 rounded-ui px-3 py-2.5 text-sm hover:bg-surface-2"
-            >
-              <Icon size={16} className="text-brand" />
-              {title}
-            </Link>
-          ))}
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <span className="eyebrow">PDFLab / Tools</span>
+            <span className="font-mono text-[10px] text-muted">{TOOLS.length} tools</span>
+          </div>
+          <div className="grid max-h-[70vh] grid-cols-1 overflow-y-auto sm:grid-cols-2">
+            {TOOLS.map(({ to, title, icon: Icon }, index) => (
+              <Link
+                key={to}
+                to={to}
+                className="group flex items-center gap-3 border-b border-line px-4 py-3 text-sm transition-colors hover:bg-surface-2 sm:even:border-l"
+              >
+                <span className="font-mono text-[9px] text-muted">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <Icon size={15} className="shrink-0 text-brand" />
+                <span className="min-w-0 truncate">{title}</span>
+              </Link>
+            ))}
+          </div>
         </nav>
       )}
     </div>

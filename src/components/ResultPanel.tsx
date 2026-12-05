@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Download, Eye } from 'lucide-react';
+import { CheckCircle2, Download, Eye } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Alert, Button } from '../ui';
+import { Button } from '../ui';
 import { downloadBlob, downloadZip } from '../lib/download';
 import { formatBytes } from '../lib/format';
 
@@ -20,14 +20,19 @@ export interface ResultPanelProps {
 /** Shown after an operation: summary, download, and link to the saved library copy. */
 export default function ResultPanel({ title = 'Done', items = [], children }: ResultPanelProps) {
   return (
-    <Alert tone="ok">
-      <p className="font-medium">{title}</p>
-      {children}
-      <ul className="mt-2 space-y-1.5">
+    <section className="border border-line border-l-2 border-l-ok bg-surface">
+      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+        <CheckCircle2 size={15} className="text-ok" />
+        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ok">
+          {title}
+        </p>
+      </div>
+      {children && <div className="border-b border-line px-4 py-3 text-sm">{children}</div>}
+      <ul className="divide-y divide-line">
         {items.map((it) => (
-          <li key={it.name} className="flex flex-wrap items-center gap-2 text-fg">
+          <li key={it.name} className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
             <span className="min-w-0 flex-1 truncate">
-              {it.name} · {formatBytes(it.blob.size)}
+              {it.name} <span className="text-muted">/ {formatBytes(it.blob.size)}</span>
             </span>
             {it.id && (
               <Link to={`/view/${it.id}`}>
@@ -48,15 +53,16 @@ export default function ResultPanel({ title = 'Done', items = [], children }: Re
         ))}
       </ul>
       {items.length > 1 && (
-        <Button
-          size="sm"
-          className="mt-2"
-          aria-label="Download all files as a ZIP"
-          onClick={() => void downloadZip(items, 'pane-and-pdf-files.zip')}
-        >
-          <Download size={14} /> Download all (ZIP)
-        </Button>
+        <div className="border-t border-line px-4 py-3">
+          <Button
+            size="sm"
+            aria-label="Download all files as a ZIP"
+            onClick={() => void downloadZip(items, 'pdflab-files.zip')}
+          >
+            <Download size={14} /> Download all (ZIP)
+          </Button>
+        </div>
       )}
-    </Alert>
+    </section>
   );
 }

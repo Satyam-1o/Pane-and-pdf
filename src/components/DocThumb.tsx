@@ -25,7 +25,7 @@ export default function DocThumb({ id }: DocThumbProps) {
   }, [id]);
   const { pdf } = usePdfDocument(blob);
   return (
-    <div className="flex h-40 items-start justify-center overflow-hidden rounded-ui border border-line bg-white">
+    <div className="flex h-40 items-start justify-center overflow-hidden border border-line bg-surface-2 p-2">
       {pdf && <PdfPage pdf={pdf} pageNumber={1} scale={0.3} eager />}
     </div>
   );

@@ -1,13 +1,17 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 const VARIANTS = {
-  primary: 'bg-brand text-brand-fg hover:opacity-90',
-  secondary: 'bg-surface-2 text-fg hover:bg-line',
-  ghost: 'text-muted hover:bg-surface-2 hover:text-fg',
-  danger: 'bg-danger text-white hover:opacity-90',
+  primary: 'border-brand bg-brand text-brand-fg hover:bg-brand/90',
+  secondary: 'border-line bg-transparent text-fg hover:border-muted hover:bg-surface-2',
+  ghost: 'border-transparent text-muted hover:bg-surface-2 hover:text-fg',
+  danger: 'border-danger/50 bg-transparent text-danger hover:bg-danger/10',
 } as const;
 
-const SIZES = { sm: 'px-2.5 py-1 text-sm', md: 'px-3.5 py-2 text-sm', icon: 'p-2' } as const;
+const SIZES = {
+  sm: 'h-8 px-2.5 text-[9px]',
+  md: 'h-10 px-3.5 text-[10px]',
+  icon: 'h-10 w-10 px-0',
+} as const;
 
 export type ButtonVariant = keyof typeof VARIANTS;
 export type ButtonSize = keyof typeof SIZES;
@@ -26,7 +30,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     <button
       ref={ref}
       type="button"
-      className={`inline-flex items-center justify-center gap-2 rounded-ui font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 border font-mono font-medium uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       {...rest}
     >
       {children}

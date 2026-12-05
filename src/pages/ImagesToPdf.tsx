@@ -69,6 +69,7 @@ export default function ImagesToPdf() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <PageHeader
+        eyebrow="PDFLab / Create"
         title="Images to PDF"
         description="Combine JPG, PNG, WebP and other images into one PDF, in the order shown."
       />
@@ -77,12 +78,8 @@ export default function ImagesToPdf() {
         <Card className="space-y-4">
           <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
             {items.map((it, i) => (
-              <li key={it.key} className="rounded-ui border border-line p-2">
-                <img
-                  src={it.url}
-                  alt=""
-                  className="h-32 w-full rounded object-contain bg-surface-2"
-                />
+              <li key={it.key} className="border border-line p-2">
+                <img src={it.url} alt="" className="h-32 w-full object-contain bg-surface-2" />
                 <div className="mt-2 flex items-center gap-1">
                   <span className="min-w-0 flex-1 truncate text-xs text-muted">
                     {i + 1}. {it.file.name}
