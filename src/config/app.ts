@@ -1,4 +1,5 @@
 export const APP_NAME = 'PDFLab';
+export const REPO_URL = 'https://github.com/Satyam-1o/pdflab';
 export const TAGLINE = 'PDF tools that never leave your browser';
 // Only show this while it is true: no network calls carry document data (enforced by CSP in vercel.json / public/_headers).
 export const PRIVACY_STATEMENT =

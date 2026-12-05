@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Lock } from 'lucide-react';
-import { APP_NAME } from '../config/app';
+import { Github, Lock } from 'lucide-react';
+import { APP_NAME, REPO_URL } from '../config/app';
 import { getUsage, type StorageUsage } from '../services/storage/storageService';
 import { formatBytes } from '../lib/format';
 import ToolsMenu from './ToolsMenu';
@@ -54,6 +54,19 @@ export default function TopBar() {
           <NavItem to="/library" label="Library" />
         </nav>
         <span className="flex-1" />
+        <a
+          href={REPO_URL}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="PDFLab on GitHub — open source"
+          title="PDFLab on GitHub — open source"
+          className="flex h-full items-center gap-2 border-l border-line px-3 text-muted transition-colors hover:text-fg md:px-5"
+        >
+          <Github size={15} aria-hidden />
+          <span className="hidden font-mono text-[10px] uppercase tracking-[0.14em] xl:inline">
+            Open source
+          </span>
+        </a>
         <span className="hidden items-center gap-2 border-l border-line px-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted xl:flex md:px-5">
           <Lock size={12} className="text-brand" /> Local only
         </span>
